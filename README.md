@@ -1,21 +1,132 @@
-# merean
+<p align="center">
+  <a href="https://merean.reparked.dev"><img src="docs/banner.webp" alt="merean: free school textbooks for Cambodian students, grades 1 to 12" width="100%"></a>
+</p>
 
-Free Cambodian school textbooks and answer keys, grade 1 to 12.
+<p align="center">
+  <b>Free Cambodian school textbooks and answer books, grade 1 to 12, in one place.</b><br>
+  No account, no app, no ads. Pick a grade, pick a book, read it on your phone.
+</p>
 
-**https://merean.reparked.dev**
+<p align="center">
+  <a href="https://merean.reparked.dev"><img alt="Open the site" src="https://img.shields.io/badge/open-merean.reparked.dev-e8772e?style=flat-square&labelColor=161513"></a>
+  <img alt="394 books" src="https://img.shields.io/badge/books-394-e8772e?style=flat-square&labelColor=161513">
+  <img alt="No framework" src="https://img.shields.io/badge/framework-none-e8772e?style=flat-square&labelColor=161513">
+  <a href="LICENSE"><img alt="MIT licence for the code" src="https://img.shields.io/badge/code-MIT-e8772e?style=flat-square&labelColor=161513"></a>
+</p>
 
-No account, no app, no subscription, no ads. Pick a grade, pick a subject, read in
-the browser or download the PDF. Works on any phone.
+<p align="center">
+  <img src="docs/screenshot.webp" alt="The merean home page on a laptop and the Grade 9 page on a phone" width="100%">
+</p>
 
-Content belongs to the Ministry of Education, Youth and Sport. This is an
-unofficial mirror.
+## What it is
 
-## Layout
+**merean** is a free library of the textbooks Cambodian students use at school,
+from grade 1 to grade 12, with the answer books next to them and a shelf of
+general books. You find your grade, tap a book, and read it in the browser or
+save the PDF.
+
+It is built for students on cheap Android phones and prepaid data: small static
+pages, no sign-up, no ads, no analytics, nothing to install.
+
+| | |
+|---|---|
+| **96** textbooks | grades 1 to 12 |
+| **107** answer books | linked from the textbook they go with |
+| **191** general books | self-development, business, leadership and more |
+
+The books belong to Cambodia's Ministry of Education, Youth and Sport. merean is
+an unofficial mirror and is not connected to the Ministry.
+
+## Features
+
+- **Books by grade and subject.** Primary, lower secondary and upper secondary,
+  each grade split into subjects with their own icons and the books' real covers.
+- **Search in English or Khmer.** "math grade 9", "ថ្នាក់ទី៩" or "គណិតវិទ្យា" all
+  work, with Khmer or Arabic digits.
+- **Reader in the page.** A pdf.js reader that only draws the pages near where
+  you are, so it stays smooth on low-end phones. Jump to a lesson from the
+  contents list or type a page number, and share a link to a page with `?p=`.
+- **Download the PDF** to read offline, one file per book.
+- **Fast and light.** Plain HTML and CSS with a few small scripts, no framework,
+  a subset Khmer heading font, and covers of about 12 KB each.
+- **Easy to read.** English UI, with Khmer kept for book titles, grade and
+  subject names.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Source catalog] -->|build_catalog.py| B[data/catalog.json]
+    B -->|download.py + merge.py| C[One PDF per book]
+    C -->|upload_r2.py| D[(Cloudflare R2)]
+    C -->|make_covers.py| E[site/assets/covers]
+    B -->|build_site.py| F[site/]
+    E --> F
+    F -->|GitHub Pages| G[merean.reparked.dev]
+    D -->|reader and downloads| G
+```
+
+- `scripts/build_site.py` turns `data/catalog.json` into the whole static site
+  in `site/`: home page, grade pages, one page per book, `books.json` for search,
+  and the sitemap. The generated `site/` is committed.
+- Pushing to `main` deploys `site/` with GitHub Pages
+  (`.github/workflows/pages.yml`), so **`main` is live**. Changes go through a
+  pull request.
+- The PDFs live in a Cloudflare R2 bucket, not in git. Book pages link to them
+  for the reader and the download button.
+
+## Run it locally
+
+You need Python 3. The site builds from the catalog alone, without the PDFs.
+
+```bash
+git clone https://github.com/reparking-parker/merean
+cd merean
+python scripts/build_site.py      # regenerate site/ from data/catalog.json
+python scripts/serve.py           # http://127.0.0.1:8771/
+```
+
+`serve.py` also serves local PDFs under `/books/` with byte ranges, if you have
+them. It looks in `~/Desktop/merean-books`, or in the folder set in
+`MEREAN_BOOKS`.
+
+## Rebuilding the library
+
+Only needed when the books themselves change. These steps need the PDFs and a
+few packages (`requests`, `pikepdf`, `pypdfium2`, `pillow`, `boto3`).
+
+| Step | Script | What it does |
+|---|---|---|
+| 1 | `build_catalog.py` | Reads the source catalog and writes `data/catalog.json` |
+| 2 | `download.py` | Downloads every page into `raw/` |
+| 3 | `merge.py` | Joins each book into one PDF with bookmarks |
+| 4 | `verify.py` | Checks that every book has its PDF with the right page count |
+| 5 | `make_covers.py` | Renders a small WebP cover for each book |
+| 6 | `upload_r2.py` | Uploads the PDFs to R2 (needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) |
+| 7 | `build_site.py` | Regenerates `site/` |
+
+## Project layout
 
 ```
-site/      the site, published by GitHub Pages
-scripts/   catalog, download, merge, verify, upload
-data/      catalog.json
+site/      the generated site, published by GitHub Pages
+scripts/   catalog, download, merge, verify, covers, upload, build
+data/      catalog.json plus the page-count and cover manifests
+docs/      images for this README
 ```
 
-Books are served from Cloudflare R2, one PDF per title.
+## Planned
+
+- A page-image reader: every page pre-rendered as a small image, so a book
+  opens without loading the PDF first. The PDF stays as the download.
+
+## Rights holders
+
+If you hold the rights to a book here and want it removed or corrected, please
+[open an issue](https://github.com/reparking-parker/merean/issues). It will be
+dealt with quickly.
+
+## License
+
+The site code and scripts are under the [MIT License](LICENSE). The book
+contents belong to Cambodia's Ministry of Education, Youth and Sport and are not
+covered by this licence.

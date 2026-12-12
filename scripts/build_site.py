@@ -80,6 +80,7 @@ LEVELS = [
 INK = '#161513'
 PAPER = '#f6f3ec'
 ORANGE = '#e8772e'
+BLACK = '#000000'  # the site's background; theme-color
 
 # open book on a dark square with an orange ribbon; flat, no gradients
 MARK = (
@@ -152,7 +153,7 @@ def cover(book):
     return f'<span class="cover cover-{tone}{answer}" aria-hidden="true">{icon(icon_key, hidden=False)}</span>'
 
 
-def stack(books, limit=3):
+def stack(books, limit=3, cls='stack'):
     """Up to `limit` covers of different subjects, fanned behind each other."""
     def rank(b):
         for i, needle in enumerate(STACK_PRIORITY):
@@ -172,7 +173,7 @@ def stack(books, limit=3):
                 break
         if len(picked) == limit:
             break
-    return '<span class="stack" aria-hidden="true">' + ''.join(cover(b) for b in picked).replace(' aria-hidden="true"', '') + '</span>'
+    return f'<span class="{cls}" aria-hidden="true">' + ''.join(cover(b) for b in picked).replace(' aria-hidden="true"', '') + '</span>'
 
 
 def esc(value):
@@ -234,9 +235,13 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="{PAPER}">
+<meta name="theme-color" content="{BLACK}">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
+<meta property="og:site_name" content="merean">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:type" content="website">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{esc(asset_url('style.css'))}">
 {head_extra}</head>
@@ -374,28 +379,49 @@ def build():
     write('assets/books.json', data)
 
     # ---- home ----
-    def grade_label(i):
-        return (f'<span class="grade-num"><small>Grade</small>{i}</span>'
-                f'<span class="grade-km" lang="km">{GRADES_KM[f"grade-{i}"]}</span>')
+    arrow = ('<span class="tile-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+             'stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>')
+
+    def counts(books):
+        n_book = sum(1 for b in books if b['kind'] == 'book')
+        n_ans = len(books) - n_book
+        text = f'{n_book} textbook' + ('s' if n_book != 1 else '')
+        if n_ans:
+            text += f', {n_ans} answer book' + ('s' if n_ans != 1 else '')
+        return text
+
+    def tile(grade, big, meta, cls='tile'):
+        """A dark grade tile: big number, name + Khmer name, counts, then the covers under the counts."""
+        name = GRADES_EN[grade]
+        return (f'<li><a class="{cls}" href="/{grade}/" aria-label="{esc(name)}, {esc(meta)}">'
+                f'<span class="tile-num" aria-hidden="true">{big}</span>{arrow}'
+                f'<span class="tile-name">{esc(name)}<span lang="km">{GRADES_KM[grade]}</span></span>'
+                f'<span class="tile-meta">{esc(meta)}</span>'
+                f'{stack(by_grade[grade], cls="stack tile-stack")}</a></li>\n')
 
     levels = []
     for name, name_km, grades in LEVELS:
         present = [i for i in grades if f'grade-{i}' in by_grade]
-        items = ''.join(
-            f'<li><a class="grade" href="/grade-{i}/">{stack(by_grade[f"grade-{i}"])}{grade_label(i)}'
-            f'<span class="grade-meta">{len(by_grade[f"grade-{i}"])} books</span></a></li>\n'
-            for i in present)
+        items = ''.join(tile(f'grade-{i}', i, counts(by_grade[f'grade-{i}'])) for i in present)
         if items:
-            span = f'Grades {present[0]}–{present[-1]}'
+            span = f'Grades {present[0]} to {present[-1]}'
+            wide = ' tiles-6' if len(present) > 3 else ''
             levels.append(f'<div class="level">\n<h3 class="level-title">{name} {km(name_km)} <span class="meta">{span}</span></h3>\n'
-                          f'<ul class="grades">\n{items}</ul>\n</div>')
+                          f'<ul class="tiles{wide}">\n{items}</ul>\n</div>')
     if 'general' in by_grade:
         levels.append(
-            '<div class="level level-general">\n'
-            f'<a class="card-link" href="/general/">{stack(by_grade["general"])}'
-            f'<span class="card-text"><span class="card-title">General books {km("សៀវភៅទូទៅ")}</span>'
-            f'<span class="meta">{len(by_grade["general"])} books · self-development, business, leadership …</span></span></a>\n'
-            '</div>')
+            f'<div class="level">\n<h3 class="level-title">Outside the syllabus {km("សៀវភៅទូទៅ")}</h3>\n'
+            '<ul class="tiles">\n'
+            + tile('general', len(by_grade['general']), 'Self-development, business, leadership and more', 'tile tile-gen')
+            + '</ul>\n</div>')
+
+    # the scrolling grade strip: outlined Khmer names over solid English ones; each row twice, for a seamless loop
+    strip_km = ''.join(f'<span>{GRADES_KM[f"grade-{i}"]}</span>' for i in range(1, 13))
+    strip_en = ''.join(f'<span>Grade {i}</span>' for i in range(1, 13))
+    strip = ('<div class="strip" aria-hidden="true">\n'
+             f'<div class="strip-row strip-km" lang="km"><div>{strip_km}</div><div>{strip_km}</div></div>\n'
+             f'<div class="strip-row strip-en"><div>{strip_en}</div><div>{strip_en}</div></div>\n'
+             '</div>\n')
 
     total_books = len(catalog)
     school = [b for k, v in by_grade.items() if k != 'general' for b in v]
@@ -449,7 +475,7 @@ def build():
         + '</ul>\n</section>\n')
 
     write('index.html', layout(
-        'merean · Free school textbooks, grades 1 to 12',
+        'merean · Khmer textbooks, grades 1 to 12',
         '<section class="hero">\n'
         '<div class="hero-text">\n'
         '<h1>Free school textbooks, grades 1 to 12</h1>\n'
@@ -468,12 +494,13 @@ def build():
         f'<li>{icon("star")}<span><b>{total_books - len(school)}</b> general books</span></li>'
         '</ul>\n'
         '</section>\n\n'
+        + strip +
         '<section class="levels" id="grades" aria-labelledby="grades-title">\n'
         '<h2 id="grades-title" class="section-title">Books by grade</h2>\n'
         '<div class="levels-grid">\n' + '\n'.join(levels) + '\n</div>\n'
         '</section>\n\n'
         + how,
-        'Free Cambodian school textbooks and answer books for grades 1 to 12, plus general books. Read on your phone or download the PDF.',
+        'Khmer textbooks and answer books for grades 1 to 12.',
         page='home',
         scripts=f'<script type="module" src="{esc(asset_url("search.js"))}"></script>\n'))
 
@@ -501,9 +528,9 @@ def build():
                 f'<ul class="shelf">\n{links}</ul>\n</section>')
 
         if grade == 'general':
-            description = f'{len(books)} free general books in Khmer. Read on your phone or download the PDF.'
+            description = f'{len(books)} free general books in Khmer.'
         else:
-            description = f'Free {GRADES_EN[grade]} textbooks and answer books from Cambodia. Read on your phone or download the PDF.'
+            description = f'Khmer textbooks and answer books for {GRADES_EN[grade]}.'
 
         write(f'{grade}/index.html', layout(
             f'{GRADES_EN[grade]} books · merean',

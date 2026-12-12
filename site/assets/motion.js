@@ -2,7 +2,7 @@
 // Only opacity and transform change, so nothing shifts. Blocks already on screen when the
 // page opens are left alone, and nothing happens under prefers-reduced-motion.
 const ITEMS = [
-  '.levels .section-title', '.level-title', '.grades > li', '.level-general', '.how .section-title',
+  '.levels .section-title', '.level-title', '.tiles > li', '.how .section-title',
   '.step', '.points > li', '.subject-title', '.shelf > li', '.page-about main > section',
 ].join(',');
 
@@ -25,4 +25,10 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
     el.classList.add('reveal', 'reveal-wait');
     io.observe(el);
   }
+}
+
+// the grade strip on the home page only runs while it is on screen
+const strip = document.querySelector('.strip');
+if (strip && 'IntersectionObserver' in window) {
+  new IntersectionObserver(([e]) => strip.classList.toggle('is-off', !e.isIntersecting)).observe(strip);
 }

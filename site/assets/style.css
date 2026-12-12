@@ -1,6 +1,6 @@
 /* merean: one stylesheet, one system. Mobile first (360px). English UI; book titles and
    subject/grade names in Khmer are tagged lang="km" and get Khmer fonts and line-height.
-   Warm paper, near-black ink, orange as the one accent, blue only for links and focus.
+   Black ground, warm off-white ink, orange as the one accent (fills, links and focus).
    Flat colour and 1px lines only. Spacing on a 4/8/12/16/24/32/48/64 scale. */
 
 /* ---------- Font: Battambang Bold, Khmer subset, headings only (38 KB, OFL) ---------- */
@@ -18,23 +18,27 @@
 }
 
 /* ---------- Tokens ---------- */
+/* Contrast (WCAG AA): ink 16.5:1 on surface; ink-2 6.8:1 on surface-2; link 7.9:1 on surface-2;
+   orange 6.3:1 on surface (non-text 3:1 needed); field borders 3.3:1 on surface. */
 :root {
-  --bg: #f6f3ec;
-  --paper-deep: #ece6da;
-  --surface: #fff;
-  --ink: #161513; /* 16.5:1 on paper */
-  --ink-2: #5a554c; /* labels, meta: 6.7:1 on paper, 5.9:1 on paper-deep */
-  --line: #ddd5c6;
-  --line-strong: #8a8070; /* field borders, 3.5:1 */
-  --accent: #e8772e; /* primary fill, selected state */
-  --accent-hover: #d4661f; /* ink on it 5:1 */
-  --accent-ink: #161513; /* 6.2:1 on orange */
-  --accent-soft: #fdebd9;
-  --accent-text: #b14a05; /* icons: 4.9:1 on paper */
-  --blue: #1d4fc4; /* swap or drop the blue here */
-  --link: var(--blue);
-  --focus: var(--blue);
-  --focus-dark: #8fb4ff; /* on the black pager, 8.8:1 */
+  color-scheme: dark;
+  --bg: #000;
+  --paper-deep: #1c1a17; /* surface-2: cover placeholders, panels */
+  --surface: #141311; /* cards, fields, menus */
+  --ink: #f4f1ec; /* 18.6:1 on black */
+  --on-ink: #0b0a09; /* text on an ink fill, 17.6:1 */
+  --ink-2: #a8a197; /* labels, meta: 8.2:1 on black, 6.8:1 on surface-2 */
+  --line: #2a2722;
+  --line-strong: #6e675d; /* field borders: 3.8:1 on black, 3.3:1 on surface */
+  --accent: #e8772e; /* primary fill, selected state: 7.1:1 on black */
+  --accent-hover: #ff9b57;
+  --accent-ink: #0b0a09; /* 6.7:1 on orange */
+  --accent-soft: #2a1a0e; /* pressed rows, errors */
+  --accent-text: #f39a5c; /* icons, small orange text: 9.6:1 on black, 7.7:1 on accent-soft */
+  --blue: #3d6fe0; /* drawn covers only */
+  --link: var(--accent-text);
+  --focus: var(--accent);
+  --page: #f4f1ec; /* a book page before it draws, and the mini page */
 
   /* Latin system fonts first; Khmer characters fall through to the Khmer fonts */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Kantumruy Pro", "Noto Sans Khmer", "Khmer UI", "Khmer OS System", "Khmer Sangam MN", sans-serif;
@@ -72,6 +76,7 @@ body {
   font: 400 var(--t-body)/1.6 var(--font-body);
   -webkit-tap-highlight-color: transparent;
 }
+html { overflow-x: clip; }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 700; line-height: 1.3; margin: 0 0 var(--s2); text-wrap: balance; letter-spacing: -.01em; }
 
 /* Khmer inside the English UI: Khmer fonts, room for stacked vowels */
@@ -80,7 +85,6 @@ h1[lang="km"], .book-title[lang="km"], .lesson-title, .result-title { line-heigh
 h1[lang="km"] { font-family: var(--font-head); line-height: 1.45; }
 p[lang="km"], li[lang="km"] { line-height: 1.7; }
 .km-sub { font-weight: 400; font-size: .85em; color: var(--ink-2); white-space: nowrap; }
-.grade-km { font: 400 var(--t-small)/1.7 var(--font-km); color: var(--ink-2); }
 h1 { font-size: var(--t-h1); }
 h2 { font-size: var(--t-h2); }
 h3 { font-size: var(--t-card); }
@@ -97,7 +101,7 @@ main { padding-block: var(--s4) var(--section); }
 
 .skip {
   position: absolute; left: var(--gutter); top: var(--s2); z-index: 20;
-  padding: var(--s2) var(--s4); background: var(--ink); color: #fff;
+  padding: var(--s2) var(--s4); background: var(--ink); color: var(--on-ink);
   border-radius: var(--r-sm); transform: translateY(-200%);
 }
 .skip:focus { transform: none; }
@@ -152,7 +156,7 @@ main { padding-block: var(--s4) var(--section); }
   display: inline-block; padding: 0 .5em; border: 1px solid var(--line); border-radius: var(--r-sm);
   background: var(--surface); color: var(--ink-2); font-size: var(--t-small); font-weight: 400; line-height: 1.7; white-space: nowrap;
 }
-.tag-answer { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tag-answer { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .tag-new { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
 /* One primary, one secondary */
@@ -193,7 +197,7 @@ main { padding-block: var(--s4) var(--section); }
 .result { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s3) var(--s4); }
 .result .cover { --cover-w: 2.75rem; }
 .result-text { display: flex; flex-direction: column; min-width: 0; }
-.result, .grade, .card-link, .book, .lessons a { color: var(--ink); text-decoration: none; }
+.result, .tile, .book, .lessons a { color: var(--ink); text-decoration: none; }
 .result:focus-visible, .lessons a:focus-visible, .toc summary:focus-visible { outline-offset: -2px; }
 
 /* ---------- Icons + covers ---------- */
@@ -214,16 +218,16 @@ main { padding-block: var(--s4) var(--section); }
   content: ""; position: absolute; left: 26%; right: 16%; bottom: 14%; height: 5%; background: currentColor; opacity: .55;
 }
 .cover .ico { position: relative; width: 46%; height: auto; aspect-ratio: 1; margin-bottom: 14%; }
-.cover-ink { background: var(--ink); color: var(--accent); }
+.cover-ink { background: #2a2722; color: var(--accent); }
 .cover-orange { background: var(--accent); color: var(--ink); }
 .cover-blue { background: var(--blue); color: #fff; }
-.cover-paper { background: var(--surface); outline: 1px solid var(--line-strong); outline-offset: -1px; }
-.cover-paper::before { background: var(--line); }
+.cover-paper { background: var(--page); color: var(--on-ink); }
+.cover-paper::before { background: #ddd5c6; }
 .cover-answer::after { /* answer keys: a band */
   left: 10%; right: 0; bottom: 10%; height: 13%; background: #fff; opacity: 1;
 }
-.cover-paper.cover-answer::after { background: var(--ink); }
-img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid rgb(22 21 19 / .12); outline-offset: -1px; }
+.cover-paper.cover-answer::after { background: var(--on-ink); }
+img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid rgb(255 255 255 / .08); outline-offset: -1px; }
 
 /* Covers side by side, the middle one in front */
 .stack { --stack-w: 2.4rem; display: flex; justify-content: center; align-items: flex-end; flex: none; }
@@ -273,42 +277,108 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   .hero > .hero-art { --w: clamp(3.25rem, 7.5vw, 5.25rem); grid-column: 8 / -1; grid-row: 1 / span 4; margin: var(--s2) 0 0 auto; }
 }
 
-/* Grade tiles 3 a row; from 56rem a 12-column grid, every tile 2 columns wide */
-.levels-grid { display: grid; gap: var(--s5) var(--gap); }
-.level-title { font-size: var(--t-body); margin-bottom: var(--s3); }
-.level-title .meta { margin-inline-start: var(--s2); }
-.grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-@media (min-width: 56rem) {
-  .levels-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .level { grid-column: span 6; }
-  .level:first-child, .level-general { grid-column: 1 / -1; }
-  .level:first-child .grades { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* The grade strip: two rows running opposite ways, outlined Khmer over solid English.
+   Each row holds its names twice and moves by one copy's width, so the loop has no seam.
+   Transform only; paused off screen by motion.js and stopped under reduced motion. */
+.strip {
+  margin: var(--section) calc(50% - 50vw) 0; padding-block: var(--s6);
+  background: #0b0a09; border-block: 1px solid var(--line); overflow: hidden;
+}
+.strip-row { display: flex; width: max-content; white-space: nowrap; }
+.strip-row > div { display: flex; flex: none; animation: strip-l 70s linear infinite; }
+.strip-en > div { animation-name: strip-r; animation-duration: 60s; }
+.strip.is-off .strip-row > div { animation-play-state: paused; }
+.strip-row span { display: inline-flex; align-items: center; }
+.strip-row span::after {
+  content: ""; width: .16em; height: .16em; margin-inline: .45em; border-radius: 50%; background: var(--accent);
+}
+.strip-km { font: 700 clamp(2.5rem, 1.6rem + 6vw, 6rem)/1.5 var(--font-head); color: #3b3833; }
+@supports (-webkit-text-stroke: 1px black) {
+  .strip-km { color: transparent; -webkit-text-stroke: 1.5px #6e675d; }
+}
+.strip-en { font: 800 clamp(3rem, 1.8rem + 8vw, 7.5rem)/1.05 var(--font-body); letter-spacing: -.05em; color: var(--ink); }
+@keyframes strip-l { to { transform: translateX(-100%); } }
+@keyframes strip-r { from { transform: translateX(-100%); } to { transform: none; } }
+
+/* Grade tiles: 2 a row on phones (an odd last tile runs full width), 3 from 40rem, primary 6 from 56rem.
+   Inside: number and arrow, then name, then counts, then the covers in their own row, so the covers
+   never sit on the counts. A tile wider than 18rem puts the covers beside the name and counts. */
+.levels-grid { display: grid; gap: var(--s7); }
+.level-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: 1.375rem; margin-bottom: var(--s4); }
+.level-title .km-sub { font-size: 1rem; }
+.level-title .meta { margin-inline-start: auto; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.tiles > li { container-type: inline-size; }
+.tiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 40rem) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tiles > li:last-child:nth-child(odd) { grid-column: auto; }
+  .tiles > li:only-child { grid-column: 1 / -1; }
+}
+@media (min-width: 56rem) { .tiles-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+.tile {
+  --sw: 3.5rem; /* front cover width */
+  position: relative; height: 100%; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: "num go" "name name" "meta meta" "stack stack";
+  padding: var(--s4); border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.tile-gen { background: #1a130d; }
+.tile-num {
+  grid-area: num; font: 800 4rem/.8 var(--font-body); letter-spacing: -.07em;
+  font-variant-numeric: tabular-nums; padding: .06em .07em 0 0;
+}
+.tile-go {
+  grid-area: go; justify-self: end; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border-radius: 50%; background: rgb(255 255 255 / .07); transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.tile-go svg { width: 1rem; height: 1rem; transition: transform 150ms var(--ease); }
+.tile-name { grid-area: name; margin-top: var(--s3); font-weight: 700; line-height: 1.3; }
+.tile-name [lang="km"] { display: block; font-size: var(--t-small); font-weight: 400; color: var(--ink-2); line-height: 1.7; }
+.tile-meta { grid-area: meta; margin-top: var(--s2); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* three real covers fanned to the left of the front one */
+.tile-stack {
+  grid-area: stack; justify-self: end; align-self: end; display: block; position: relative;
+  width: var(--sw); aspect-ratio: 5 / 7; margin: var(--s4) 0 0 calc(var(--sw) * .4);
+}
+.tile-stack .cover, .stack.tile-stack .cover + .cover, .stack.tile-stack .cover:nth-child(2) {
+  --cover-w: 100%; position: absolute; inset: 0; margin: 0;
+  box-shadow: -6px 10px 20px -8px #000; transition: transform 400ms var(--ease);
+}
+.tile-stack .cover:nth-child(1) { z-index: 3; }
+.tile-stack .cover:nth-child(2) { z-index: 2; transform: translate(-16%, -3%) rotate(-4deg); }
+.tile-stack .cover:nth-child(3) { z-index: 1; transform: translate(-34%, -6%) rotate(-9deg); }
+
+@media (min-width: 40rem) {
+  .tile { padding: var(--s5); }
+  .tile-num { font-size: 5rem; }
+}
+@container (min-width: 18rem) {
+  .tile {
+    --sw: 4.5rem; min-height: 13rem;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "num go" "name stack" "meta stack";
+  }
+  .tile-num { font-size: 5.5rem; }
+  .tile-meta { align-self: end; padding-right: var(--s4); }
+  .tile-stack { margin-top: var(--s3); }
+}
+@container (min-width: 30rem) { .tile { --sw: 5.25rem; } .tile-num { font-size: 6.5rem; } }
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px #4a453d, 0 24px 48px -24px rgb(232 119 46 / .2); }
+  .tile:hover .tile-go { background: var(--accent); color: var(--accent-ink); }
+  .tile:hover .tile-go svg { transform: translateX(2px); }
+  .tile:hover .tile-stack .cover:nth-child(1) { transform: scale(1.03); }
+  .tile:hover .tile-stack .cover:nth-child(2) { transform: translate(-28%, -6%) rotate(-6deg) scale(1.03); }
+  .tile:hover .tile-stack .cover:nth-child(3) { transform: translate(-58%, -10%) rotate(-14deg) scale(1.03); }
 }
 
-/* One card: white, one hairline */
-.grade, .card-link, .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
-.grade, .card-link { transition: transform 150ms var(--ease), border-color 150ms var(--ease); }
-.grade {
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); height: 100%;
-  padding: var(--s4) var(--s3) var(--s3);
-}
-.grade .stack { --stack-w: 2rem; align-self: center; margin-bottom: var(--s1); }
-@media (min-width: 40rem) { .grade .stack { --stack-w: 2.4rem; } }
-.grade-num { display: flex; flex-direction: column; font: 700 var(--t-h1)/1.25 var(--font-head); }
-.grade-num small { font: 400 var(--t-small)/1.6 var(--font-body); color: var(--ink-2); }
-.grade-meta { font-size: var(--t-small); color: var(--ink-2); line-height: 1.6; font-variant-numeric: tabular-nums; }
-
-.card-link {
-  position: relative; display: flex; align-items: center; gap: var(--s4);
-  padding: var(--s4) var(--s7) var(--s4) var(--s4);
-}
-.card-link::after {
-  content: ""; position: absolute; right: 1.25rem; top: 50%; width: .55rem; height: .55rem;
-  border: solid var(--ink); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg);
-}
-.card-link .stack { --stack-w: 2.6rem; }
-.card-text { display: flex; flex-direction: column; min-width: 0; }
-.card-title { font: 700 var(--t-card)/1.5 var(--font-head); }
+/* One card: dark surface, one hairline */
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 
 /* How it works: the site's own parts on a panel cut by the card's foot */
 .steps { display: grid; gap: var(--gap); }
@@ -317,7 +387,7 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 .step p { margin: 0 0 var(--s5); }
 .step-num {
   flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
-  background: var(--ink); color: #fff; font: 700 var(--t-body)/1 var(--font-head);
+  background: var(--ink); color: var(--on-ink); font: 700 var(--t-body)/1 var(--font-head);
 }
 .panel {
   position: relative; display: flex; justify-content: center; align-items: flex-start; gap: var(--s2);
@@ -334,7 +404,8 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 }
 .mini-grade small { font: 400 .75rem/1.6 var(--font-body); color: var(--ink-2); }
 .mini-grade.is-on { background: var(--accent); border-color: var(--accent); }
-.mini-grade.is-on small { color: var(--ink); }
+.mini-grade.is-on { color: var(--accent-ink); }
+.mini-grade.is-on small { color: var(--accent-ink); }
 .mini-list {
   position: absolute; top: var(--s5); right: -1px; bottom: 0; left: var(--s5); padding-top: var(--s1);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm) 0 0 0;
@@ -346,14 +417,14 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 .mini-book .tag { font-size: .75rem; }
 .mini-phone { /* rises from the panel's foot, its pager in view */
   display: flex; flex-direction: column; align-self: stretch; width: 7.5rem; padding: var(--s2) var(--s2) 0;
-  background: var(--ink); border-radius: 14px 14px 0 0;
+  background: #2a2722; border-radius: 14px 14px 0 0;
 }
-.mini-sheet { display: flex; flex-direction: column; gap: 7px; flex: 1; padding: var(--s3); background: var(--surface); border-radius: 6px; }
-.mini-sheet i { height: 5px; border-radius: 3px; background: var(--line); }
-.mini-sheet i:nth-child(1) { width: 60%; height: 7px; background: var(--ink-2); }
+.mini-sheet { display: flex; flex-direction: column; gap: 7px; flex: 1; padding: var(--s3); background: var(--page); border-radius: 6px; }
+.mini-sheet i { height: 5px; border-radius: 3px; background: #ddd5c6; }
+.mini-sheet i:nth-child(1) { width: 60%; height: 7px; background: #5a554c; }
 .mini-sheet i:nth-child(4) { width: 80%; }
 .mini-sheet i:nth-child(5) { width: 45%; }
-.mini-pager { padding: var(--s1) 0 var(--s2); color: #fff; font-size: .75rem; text-align: center; white-space: nowrap; }
+.mini-pager { padding: var(--s1) 0 var(--s2); color: var(--ink); font-size: .75rem; text-align: center; white-space: nowrap; }
 .mini-btn {
   display: flex; align-items: center; gap: var(--s1); align-self: center; padding: var(--s1) var(--s3);
   background: var(--accent); color: var(--accent-ink); border-radius: var(--r-sm); font-size: var(--t-small); font-weight: 600;
@@ -441,12 +512,12 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 /* Sheets: size = width + inline aspect-ratio only; never set a height here */
 .viewer {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2);
-  margin-inline: calc(var(--gutter) * -1); padding-block: var(--s2); background: var(--paper-deep);
+  margin-inline: calc(var(--gutter) * -1); padding-block: var(--s2); background: #0b0a09;
 }
 .sheet {
   width: 100%; min-height: 0;
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface); border-block: 1px solid var(--line);
+  background: var(--paper-deep); border-block: 1px solid var(--line);
   contain: layout paint;
 }
 .sheet .label { color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
@@ -460,16 +531,15 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
   margin-inline: calc(var(--gutter) * -1);
   padding: var(--s2) var(--gutter) calc(var(--s2) + env(safe-area-inset-bottom));
-  background: var(--ink); color: #fff;
+  background: var(--surface); color: var(--ink); border-top: 1px solid var(--line);
 }
-.pager .btn { min-width: 5.5rem; background: transparent; border-color: #77716a; color: #fff; }
-.pager :focus-visible { outline-color: var(--focus-dark); }
+.pager .btn { min-width: 5.5rem; background: transparent; border-color: var(--line-strong); color: var(--ink); }
 .pager-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (min-width: 40rem) {
   .viewer { margin-inline: 0; padding: var(--s3); border-radius: var(--r-md); }
   .sheet { border-inline: 1px solid var(--line); }
-  .pager { margin-inline: 0; padding-inline: var(--s3); border-radius: var(--r-md) var(--r-md) 0 0; }
+  .pager { margin-inline: 0; padding-inline: var(--s3); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-md) var(--r-md) 0 0; }
 }
 
 /* Wide (60rem, as viewer.js): TOC floats left so the sticky pager's block stays .reader */
@@ -491,17 +561,16 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   .site-nav [aria-current]:hover { text-decoration-thickness: 2px; }
   .btn:not(:disabled):hover { border-color: var(--ink); transform: translateY(-1px); }
   .btn-primary:not(:disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .pager .btn:not(:disabled):hover { border-color: #fff; transform: none; }
+  .pager .btn:not(:disabled):hover { border-color: var(--ink); transform: none; }
   .chip:hover, .search input:hover { border-color: var(--line-strong); }
-  .grade:hover, .card-link:hover { transform: translateY(-2px); border-color: var(--line-strong); }
   .book:hover .cover { transform: translateY(-2px); }
   .book:hover .book-title { text-decoration: underline 1px; text-underline-offset: .3em; }
   .result:hover, .lessons a:hover { background: var(--bg); }
 }
 .btn:not(:disabled):active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
-.grade:active, .card-link:active, .book:active .cover { transform: scale(.985); transition-duration: 90ms; }
+.tile:active, .book:active .cover { transform: scale(.985); transition-duration: 90ms; }
 .chip:active, .result:active, .lessons a:active { background: var(--accent-soft); }
-.pager .btn:not(:disabled):active { background: #2c2a26; }
+.pager .btn:not(:disabled):active { background: var(--line); }
 
 /* ---------- Motion ---------- */
 /* Short, transform and opacity only. Nothing here touches the reader's layout or scrolling. */
@@ -523,16 +592,8 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 .reveal { transition: opacity 240ms var(--ease) var(--d, 0ms), transform 240ms var(--ease) var(--d, 0ms); }
 .reveal-wait { opacity: 0; transform: translateY(12px); }
 
-/* Grade tiles and the general card fan their covers on hover, and briefly on tap */
-@media (hover: hover) and (pointer: fine) {
-  .grade:hover .stack .cover:first-child, .card-link:hover .stack .cover:first-child { transform: translateX(-4px) rotate(-6deg); }
-  .grade:hover .stack .cover:nth-child(2), .card-link:hover .stack .cover:nth-child(2) { transform: translateY(-3px); }
-  .grade:hover .stack .cover:nth-child(3), .card-link:hover .stack .cover:nth-child(3) { transform: translateX(4px) rotate(6deg); }
-}
-.grade:active .stack .cover:first-child { transform: translateX(-3px) rotate(-5deg); }
-.grade:active .stack .cover:nth-child(3) { transform: translateX(3px) rotate(5deg); }
-
 @media (prefers-reduced-motion: reduce) {
   .reveal-wait { opacity: 1; transform: none; }
+  .strip-row > div { animation: none !important; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

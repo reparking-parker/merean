@@ -13,8 +13,10 @@ area, little body text. Books with no such page get no entry in
 data/covers.json, and the site keeps its drawn cover for them.
 
 Writes site/assets/covers/<grade>/<slug>.webp (about 10-20 KB each) and
-data/covers.json ({"grade/slug": [width, height]}). Covers of books that no
-longer pass are removed. Books whose PDF is not present keep their entry.
+data/covers.json ({"grade/slug": [width, height]}). Books that already have a
+cover (e.g. from scripts/fetch_covers.py) are left alone unless you pass
+--force; with --force, covers of books that no longer pass are removed.
+Books whose PDF is not present keep their entry.
 """
 import json
 import os
@@ -102,7 +104,8 @@ def main():
     sheet_path = sys.argv[sys.argv.index('--sheet') + 1] if '--sheet' in sys.argv else None
 
     catalog = json.load(open(os.path.join(config.DATA, 'catalog.json'), encoding='utf8'))
-    made = none = missing = failed = 0
+    force = '--force' in sys.argv
+    made = kept = none = missing = failed = 0
     chosen = []
     for book in catalog:
         key = f"{book['grade']}/{book['slug']}"
@@ -110,6 +113,9 @@ def main():
         out = os.path.join(out_root, book['grade'], book['slug'] + '.webp')
         if not os.path.exists(pdf):
             missing += 1
+            continue
+        if not force and key in manifest and os.path.exists(out):
+            kept += 1
             continue
         try:
             doc = pdfium.PdfDocument(pdf)
@@ -139,7 +145,7 @@ def main():
         f.write('\n')
     total = sum(os.path.getsize(os.path.join(out_root, k + '.webp')) for k in manifest
                 if os.path.exists(os.path.join(out_root, k + '.webp')))
-    print(f'{made} covers, {none} use the drawn cover, {missing} PDFs missing, {failed} failed, '
+    print(f'{made} covers, {kept} kept, {none} use the drawn cover, {missing} PDFs missing, {failed} failed, '
           f'{len(manifest)} in manifest, {total / 1e6:.2f} MB')
 
     if sheet_path and chosen:

@@ -485,8 +485,6 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   .grade:hover, .card-link:hover { transform: translateY(-2px); border-color: var(--line-strong); }
   .book:hover .cover { transform: translateY(-2px); }
   .book:hover .book-title { text-decoration: underline 1px; text-underline-offset: .3em; }
-  .grade:hover .stack .cover:first-child, .card-link:hover .stack .cover:first-child { transform: translateX(-3px); }
-  .grade:hover .stack .cover:nth-child(3), .card-link:hover .stack .cover:nth-child(3) { transform: translateX(3px); }
   .result:hover, .lessons a:hover { background: var(--bg); }
 }
 .btn:not(:disabled):active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
@@ -494,6 +492,36 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 .chip:active, .result:active, .lessons a:active { background: var(--accent-soft); }
 .pager .btn:not(:disabled):active { background: #2c2a26; }
 
+/* ---------- Motion ---------- */
+/* Short, transform and opacity only. Nothing here touches the reader's layout or scrolling. */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+.hero-text, .hero .search, .hero .facts { animation: rise 260ms var(--ease) both; }
+.hero .search { animation-delay: 50ms; }
+.hero .facts { animation-delay: 100ms; }
+.hero-art .cover { animation: rise 280ms var(--ease) both; }
+.hero-art .cover:nth-child(1) { animation-delay: 120ms; }
+.hero-art .cover:nth-child(2) { animation-delay: 160ms; }
+.hero-art .cover:nth-child(3) { animation-delay: 200ms; }
+.hero-art .cover:nth-child(4) { animation-delay: 240ms; }
+.hero-art .cover:nth-child(5) { animation-delay: 280ms; }
+.results:not([hidden]) { animation: fade 160ms var(--ease); }
+.sheet canvas { animation: fade 200ms var(--ease); } /* a drawn page fades in; no size change */
+
+/* Reveal on scroll (motion.js marks blocks below the fold) */
+.reveal { transition: opacity 240ms var(--ease) var(--d, 0ms), transform 240ms var(--ease) var(--d, 0ms); }
+.reveal-wait { opacity: 0; transform: translateY(12px); }
+
+/* Grade tiles and the general card fan their covers on hover, and briefly on tap */
+@media (hover: hover) and (pointer: fine) {
+  .grade:hover .stack .cover:first-child, .card-link:hover .stack .cover:first-child { transform: translateX(-4px) rotate(-6deg); }
+  .grade:hover .stack .cover:nth-child(2), .card-link:hover .stack .cover:nth-child(2) { transform: translateY(-3px); }
+  .grade:hover .stack .cover:nth-child(3), .card-link:hover .stack .cover:nth-child(3) { transform: translateX(4px) rotate(6deg); }
+}
+.grade:active .stack .cover:first-child { transform: translateX(-3px) rotate(-5deg); }
+.grade:active .stack .cover:nth-child(3) { transform: translateX(3px) rotate(5deg); }
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal-wait { opacity: 1; transform: none; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

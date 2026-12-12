@@ -198,7 +198,7 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <p>ខ្លឹមសារជាសម្បត្តិរបស់ក្រសួងអប់រំ យុវជន និងកីឡា។ ឥតគិតថ្លៃ គ្មានការផ្សាយពាណិជ្ជកម្ម។</p>
 <nav class="foot-nav" aria-label="បាតទំព័រ">{nav_links('')}</nav>
 </div></footer>
-{scripts}</body>
+{scripts}{'' if page == 'book' else f'<script type="module" src="{esc(asset_url("motion.js"))}"></script>{chr(10)}'}</body>
 </html>
 """
 

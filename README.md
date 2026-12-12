@@ -43,9 +43,10 @@ an unofficial mirror and is not connected to the Ministry.
   each grade split into subjects with their own icons and the books' real covers.
 - **Search in English or Khmer.** "math grade 9", "ថ្នាក់ទី៩" or "គណិតវិទ្យា" all
   work, with Khmer or Arabic digits.
-- **Reader in the page.** A pdf.js reader that only draws the pages near where
-  you are, so it stays smooth on low-end phones. Jump to a lesson from the
-  contents list or type a page number, and share a link to a page with `?p=`.
+- **Reader in the page.** Every page is a small picture, and only the ones near
+  where you are are loaded, so a book opens fast and stays smooth on low-end
+  phones. Jump to a lesson from the contents list or type a page number, and
+  share a link to a page with `?p=`.
 - **Download the PDF** to read offline, one file per book.
 - **Fast and light.** Plain HTML and CSS with a few small scripts, no framework,
   a subset Khmer heading font, and covers of about 12 KB each.
@@ -59,6 +60,7 @@ flowchart LR
     A[Source catalog] -->|build_catalog.py| B[data/catalog.json]
     B -->|download.py + merge.py| C[One PDF per book]
     C -->|upload_r2.py| D[(Cloudflare R2)]
+    C -->|make_pages.py + upload_pages.py| D
     C -->|make_covers.py| E[site/assets/covers]
     B -->|build_site.py| F[site/]
     E --> F
@@ -72,8 +74,8 @@ flowchart LR
 - Pushing to `main` deploys `site/` with GitHub Pages
   (`.github/workflows/pages.yml`), so **`main` is live**. Changes go through a
   pull request.
-- The PDFs live in a Cloudflare R2 bucket, not in git. Book pages link to them
-  for the reader and the download button.
+- The PDFs and the page images live in a Cloudflare R2 bucket, not in git. The
+  reader shows the page images; the download button links to the PDF.
 
 ## Run it locally
 
@@ -86,9 +88,11 @@ python scripts/build_site.py      # regenerate site/ from data/catalog.json
 python scripts/serve.py           # http://127.0.0.1:8771/
 ```
 
-`serve.py` also serves local PDFs under `/books/` with byte ranges, if you have
-them. It looks in `~/Desktop/merean-books`, or in the folder set in
-`MEREAN_BOOKS`.
+The reader loads page images from R2, so books open without the PDFs.
+`serve.py` also serves local PDFs under `/books/` with byte ranges and local
+page images under `/pages/`, if you have them: `~/Desktop/merean-books` and
+`~/Desktop/merean-pages`, or the folders set in `MEREAN_BOOKS` and
+`MEREAN_PAGES`.
 
 ## Rebuilding the library
 
@@ -101,23 +105,21 @@ few packages (`requests`, `pikepdf`, `pypdfium2`, `pillow`, `boto3`).
 | 2 | `download.py` | Downloads every page into `raw/` |
 | 3 | `merge.py` | Joins each book into one PDF with bookmarks |
 | 4 | `verify.py` | Checks that every book has its PDF with the right page count |
-| 5 | `make_covers.py` | Renders a small WebP cover for each book |
-| 6 | `upload_r2.py` | Uploads the PDFs to R2 (needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) |
-| 7 | `build_site.py` | Regenerates `site/` |
+| 5 | `lesson_pages.py` | Finds the start page of each lesson in books merged from per-lesson PDFs |
+| 6 | `make_covers.py` | Renders a small WebP cover for each book |
+| 7 | `upload_r2.py` | Uploads the PDFs to R2 (needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) |
+| 8 | `make_pages.py` | Renders every page to a WebP image and writes `data/page_sizes.json` |
+| 9 | `upload_pages.py` | Uploads the page images to R2 (same keys as `upload_r2.py`) |
+| 10 | `build_site.py` | Regenerates `site/` |
 
 ## Project layout
 
 ```
 site/      the generated site, published by GitHub Pages
-scripts/   catalog, download, merge, verify, covers, upload, build
-data/      catalog.json plus the page-count and cover manifests
+scripts/   catalog, download, merge, verify, lesson pages, covers, page images, upload, build
+data/      catalog.json plus the page-count, lesson-page and cover manifests
 docs/      images for this README
 ```
-
-## Planned
-
-- A page-image reader: every page pre-rendered as a small image, so a book
-  opens without loading the PDF first. The PDF stays as the download.
 
 ## Rights holders
 

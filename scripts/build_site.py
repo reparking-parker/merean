@@ -238,6 +238,10 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <meta name="theme-color" content="{PAPER}">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
+<meta property="og:site_name" content="merean">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:type" content="website">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{esc(asset_url('style.css'))}">
 {head_extra}</head>
@@ -432,7 +436,7 @@ def build():
         + '</ul>\n</section>\n')
 
     write('index.html', layout(
-        'merean · Free school textbooks, grades 1 to 12',
+        'merean · Khmer textbooks, grades 1 to 12',
         '<section class="hero">\n'
         '<div class="hero-text">\n'
         '<h1>Free school textbooks, grades 1 to 12</h1>\n'
@@ -456,7 +460,7 @@ def build():
         '<div class="levels-grid">\n' + '\n'.join(levels) + '\n</div>\n'
         '</section>\n\n'
         + how,
-        'Free Cambodian school textbooks and answer books for grades 1 to 12, plus general books. Read on your phone or download the PDF.',
+        'Khmer textbooks and answer books for grades 1 to 12.',
         page='home',
         scripts=f'<script type="module" src="{esc(asset_url("search.js"))}"></script>\n'))
 
@@ -484,9 +488,9 @@ def build():
                 f'<ul class="shelf">\n{links}</ul>\n</section>')
 
         if grade == 'general':
-            description = f'{len(books)} free general books in Khmer. Read on your phone or download the PDF.'
+            description = f'{len(books)} free general books in Khmer.'
         else:
-            description = f'Free {GRADES_EN[grade]} textbooks and answer books from Cambodia. Read on your phone or download the PDF.'
+            description = f'Khmer textbooks and answer books for {GRADES_EN[grade]}.'
 
         write(f'{grade}/index.html', layout(
             f'{GRADES_EN[grade]} books · merean',

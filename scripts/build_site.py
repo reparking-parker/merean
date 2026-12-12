@@ -9,7 +9,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config  # noqa: E402
 
-import pikepdf  # noqa: E402
+try:
+    import pikepdf  # noqa: E402
+except ImportError:  # the generator also runs without the PDFs or pikepdf
+    pikepdf = None
 
 GRADES_KM = {f'grade-{i}': f'ថ្នាក់ទី{str(i).translate(str.maketrans("0123456789", "០១២៣៤៥៦៧៨៩"))}' for i in range(1, 13)}
 GRADES_KM['general'] = 'សៀវភៅទូទៅ'
@@ -80,12 +83,27 @@ def build():
     for stale in ORDER + ['about']:
         shutil.rmtree(os.path.join(config.SITE, stale), ignore_errors=True)
 
+    # real page counts: from the local PDF when it is there, else the cache
+    # in data/pages.json (refreshed on every run that can see the PDFs)
+    cache_path = os.path.join(config.DATA, 'pages.json')
+    try:
+        cache = json.load(open(cache_path, encoding='utf8'))
+    except (OSError, ValueError):
+        cache = {}
     for book in catalog:
-        try:
-            with pikepdf.open(os.path.join(config.BOOKS, book['grade'], book['slug'] + '.pdf')) as doc:
-                book['pdf_pages'] = len(doc.pages)
-        except Exception:
-            book['pdf_pages'] = book['pages']
+        key = f"{book['grade']}/{book['slug']}"
+        count = None
+        if pikepdf is not None:
+            try:
+                with pikepdf.open(os.path.join(config.BOOKS, book['grade'], book['slug'] + '.pdf')) as doc:
+                    count = len(doc.pages)
+            except Exception:
+                count = None
+        book['pdf_pages'] = count or cache.get(key) or book['pages']
+        cache[key] = book['pdf_pages']
+    with open(cache_path, 'w', encoding='utf8') as fh:
+        json.dump(cache, fh, indent=0, sort_keys=True)
+        fh.write('\n')
 
     by_grade = {}
     for book in catalog:

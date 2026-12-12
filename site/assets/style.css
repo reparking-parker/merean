@@ -450,7 +450,7 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   contain: layout paint;
 }
 .sheet .label { color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
-.sheet canvas { display: block; width: 100%; height: 100%; }
+.sheet img { display: block; width: 100%; height: 100%; }
 .sheet.is-error { background: var(--accent-soft); }
 .sheet.is-error .label { color: var(--accent-text); font-weight: 600; }
 
@@ -517,7 +517,7 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
 .hero-art .cover:nth-child(4) { animation-delay: 240ms; }
 .hero-art .cover:nth-child(5) { animation-delay: 280ms; }
 .results:not([hidden]) { animation: fade 160ms var(--ease); }
-.sheet canvas { animation: fade 200ms var(--ease); } /* a drawn page fades in; no size change */
+.sheet img { animation: fade 200ms var(--ease); } /* a loaded page fades in; no size change */
 
 /* Reveal on scroll (motion.js marks blocks below the fold) */
 .reveal { transition: opacity 240ms var(--ease) var(--d, 0ms), transform 240ms var(--ease) var(--d, 0ms); }

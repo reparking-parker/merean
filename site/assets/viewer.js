@@ -1,14 +1,16 @@
-// Book reader: lazy pdf.js rendering tuned for cheap phones and prepaid data.
-// DOM contract: #viewer[data-file][data-pages], #status, #page, #count, #prev, #next,
-// .lessons a[data-page], form#goto, details#toc, ?p=N deep links.
+// Book reader: pre-rendered page images, loaded only near the viewport.
+// DOM contract: #viewer[data-pages][data-base][data-sizes], #status, #page, #count,
+// #prev, #next, .lessons a[data-page], form#goto, details#toc, ?p=N deep links.
+//
+// data-sizes lists every page's pixel size ("720x1018*12,720x990,..."), so each
+// page's box is final before its image arrives: nothing jumps while you read.
+// Only pages near the screen hold an <img>; pages scrolled far away drop theirs,
+// which cancels the download and frees the decoded bitmap (cheap phones, 400-page books).
 
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76';
-const ERROR_TEXT = 'Could not open this book. Please download the PDF instead.';
-const DEFAULT_RATIO = '1 / 1.4142'; // A4 until the PDF tells us otherwise
-const KEEP_BEFORE = 3;   // canvases kept above the visible range
-const KEEP_AFTER = 5;    // ...and below it
-const MAX_RENDERS = 2;   // renders in flight at once
-const MAX_PIXELS = 3e6;  // per-page canvas cap (~12 MB of RGBA)
+const ERROR_TEXT = 'Could not show this book here. Please download the PDF instead.';
+const KEEP_BEFORE = 4;   // images kept above the visible range
+const KEEP_AFTER = 6;    // ...and below it
+const MAX_LOADS = 3;     // image downloads in flight at once
 
 const $ = (id) => document.getElementById(id);
 const host = $('viewer');
@@ -21,86 +23,63 @@ const toc = $('toc');
 const gotoForm = $('goto');
 const gotoInput = gotoForm?.querySelector('input[name="p"]');
 
-const km = (n) => String(n); // page numbers are shown in Arabic digits (English UI)
 const status = (text) => { if (statusEl) statusEl.textContent = text; };
 
-let doc = null;
-let total = Math.max(1, parseInt(host?.dataset.pages, 10) || 1);
+const base = host?.dataset.base || '';
+const sizes = parseSizes(host?.dataset.sizes || '');
+const total = Math.max(1, sizes.length);
 let current = 1;
-let defaultRatio = DEFAULT_RATIO;
 const sheets = [];             // sheets[n - 1] is page n
-const measured = new Set();    // pages whose real aspect ratio is applied
-const rendered = new Map();    // n -> { page, width } (width = viewer width when drawn)
-const jobs = new Map();        // n -> in-flight render job
+const loaded = new Set();      // pages whose image has arrived
+const loading = new Map();     // n -> <img> still downloading
 const failed = new Set();
-const visible = new Set();     // pages intersecting the viewport
+const visible = new Set();     // pages intersecting the viewport (+ margin)
 const middle = new Set();      // pages crossing the middle line (current page)
 
 const clamp = (n) => Math.max(1, Math.min(total, n));
 const sheetFor = (n) => sheets[n - 1];
 
+function parseSizes(text) {
+  const out = [];
+  for (const run of text.split(',')) {
+    const m = /^(\d+)x(\d+)(?:\*(\d+))?$/.exec(run.trim());
+    if (!m) continue;
+    for (let i = 0; i < (Number(m[3]) || 1); i++) out.push([Number(m[1]), Number(m[2])]);
+  }
+  return out;
+}
+
 function label(n) {
   const span = document.createElement('span');
   span.className = 'label';
-  span.textContent = km(n);
+  span.textContent = String(n);
   return span;
 }
 
 // ---------- placeholders ----------
 
-// Each sheet's box comes only from width:100% + aspect-ratio, so the page can be
-// laid out (and deep-linked) before any PDF bytes arrive.
-function setCount(n) {
-  total = Math.max(1, n);
+function build() {
   const frag = document.createDocumentFragment();
-  while (sheets.length < total) {
-    const p = sheets.length + 1;
+  sizes.forEach(([w, h], i) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
-    sheet.dataset.page = p;
-    sheet.style.aspectRatio = defaultRatio;
-    sheet.append(label(p));
+    sheet.dataset.page = i + 1;
+    sheet.style.aspectRatio = `${w} / ${h}`;
+    sheet.append(label(i + 1));
     sheets.push(sheet);
     frag.append(sheet);
-    visIO.observe(sheet);
-    midIO.observe(sheet);
-  }
+  });
   host.append(frag);
-  while (sheets.length > total) {
-    const p = sheets.length;
-    unload(p);
-    const sheet = sheets.pop();
-    visIO.unobserve(sheet);
-    midIO.unobserve(sheet);
-    visible.delete(p);
-    middle.delete(p);
-    measured.delete(p);
-    failed.delete(p);
-    sheet.remove();
-  }
-  if (countEl) countEl.textContent = km(total);
+  for (const sheet of sheets) { visIO.observe(sheet); midIO.observe(sheet); }
+  if (countEl) countEl.textContent = String(total);
   if (gotoInput) gotoInput.max = total;
-  if (current > total) setCurrent(total);
-  else paintIndicator();
-}
-
-function ratioOf(page) {
-  const v = page.getViewport({ scale: 1 }); // honours /Rotate
-  return `${Math.round(v.width * 100) / 100} / ${Math.round(v.height * 100) / 100}`;
-}
-
-function measure(n, page) {
-  const sheet = sheetFor(n);
-  if (!sheet) return;
-  measured.add(n);
-  const ratio = ratioOf(page);
-  if (sheet.style.aspectRatio !== ratio) sheet.style.aspectRatio = ratio;
+  paintIndicator();
 }
 
 // ---------- current page ----------
 
 function paintIndicator() {
-  if (pageEl) pageEl.textContent = km(current);
+  if (pageEl) pageEl.textContent = String(current);
   if (prevBtn) prevBtn.disabled = current <= 1;
   if (nextBtn) nextBtn.disabled = current >= total;
 }
@@ -135,138 +114,84 @@ const midIO = new IntersectionObserver((entries) => {
   if (middle.size) setCurrent(Math.min(...middle));
 }, { rootMargin: '-49% 0px -50% 0px' });
 
-// Visible (or nearly visible) pages decide what to draw and what to free.
+// Pages on or near the screen decide what to load and what to drop.
 const visIO = new IntersectionObserver((entries) => {
   for (const e of entries) {
     const n = Number(e.target.dataset.page);
     if (e.isIntersecting) visible.add(n); else visible.delete(n);
   }
   schedule();
-}, { rootMargin: '50% 0px' }); // start drawing half a screen before a page scrolls in
+}, { rootMargin: '100% 0px' }); // start loading a screen before a page scrolls in
 
-// ---------- rendering ----------
+// ---------- loading ----------
 
 function visibleRange() {
   if (!visible.size) return [current, current];
   return [Math.min(...visible), Math.max(...visible)];
 }
 
-function density() {
-  const lowMemory = navigator.deviceMemory && navigator.deviceMemory <= 2;
-  return Math.min(window.devicePixelRatio || 1, lowMemory ? 1.5 : 2);
-}
-
-function freeCanvas(canvas) {
-  if (canvas) canvas.width = canvas.height = 0; // releases the bitmap right away
-}
-
-// Swap a drawn page back to its label; the sheet keeps its size (aspect-ratio).
+// Drop a page's image; the sheet keeps its size (aspect-ratio).
 function unload(n) {
-  jobs.get(n)?.cancel();
   const sheet = sheetFor(n);
-  const entry = rendered.get(n);
-  if (entry && sheet) {
-    freeCanvas(sheet.querySelector('canvas'));
-    sheet.replaceChildren(label(n));
-    sheet.classList.remove('is-rendered');
-    rendered.delete(n);
-    entry.page.cleanup();
+  const img = loading.get(n) || sheet?.querySelector('img');
+  if (img) {
+    img.onload = img.onerror = null;
+    img.removeAttribute('src'); // cancels a pending download
+    img.remove();
   }
-  if (failed.delete(n)) sheet?.classList.remove('is-error'); // retry when it comes back
+  loading.delete(n);
+  if (loaded.delete(n) || failed.delete(n)) {
+    sheet?.classList.remove('is-rendered', 'is-error');
+    if (sheet && !sheet.querySelector('.label')) sheet.append(label(n));
+  }
 }
 
-let queue = [];
-let scheduled = false;
+// Debounced: during a fast fling through a long book the visible set keeps
+// changing, so nothing is requested until it settles for a moment.
+let planTimer = 0;
 function schedule() {
-  if (scheduled) return;
-  scheduled = true;
-  queueMicrotask(() => { scheduled = false; plan(); });
+  clearTimeout(planTimer);
+  planTimer = setTimeout(plan, 80);
 }
 
 function plan() {
-  if (!doc) return;
   const [lo, hi] = visibleRange();
   const keepLo = lo - KEEP_BEFORE;
   const keepHi = hi + KEEP_AFTER;
-  for (const n of [...jobs.keys()]) if (n < keepLo || n > keepHi) jobs.get(n).cancel();
-  for (const n of [...rendered.keys(), ...failed]) if (n < keepLo || n > keepHi) unload(n);
-
-  // Draw what's on screen plus a small prefetch; re-draw pages whose canvas was
-  // made for a very different viewer width (rotation, window resize).
-  const width = host.clientWidth;
-  queue = [];
+  for (const n of [...loading.keys(), ...loaded, ...failed]) {
+    if (n < keepLo || n > keepHi) unload(n);
+  }
+  const queue = [];
   for (let n = Math.max(1, lo - 1); n <= Math.min(total, hi + 2); n++) {
-    if (jobs.has(n) || failed.has(n)) continue;
-    const r = rendered.get(n);
-    if (!r || Math.abs(r.width - width) > r.width * 0.15) queue.push(n);
+    if (!loaded.has(n) && !loading.has(n) && !failed.has(n)) queue.push(n);
   }
-  pump();
+  // nearest to the current page first; ties go to the page below
+  queue.sort((a, b) => Math.abs(a - current) - Math.abs(b - current) || b - a);
+  while (loading.size < MAX_LOADS && queue.length) load(queue.shift());
 }
 
-function pump() {
-  while (jobs.size < MAX_RENDERS && queue.length) {
-    // nearest to the current page first; ties go to the page below
-    queue.sort((a, b) => Math.abs(a - current) - Math.abs(b - current) || b - a);
-    render(queue.shift());
-  }
-}
-
-async function render(n) {
+function load(n) {
   const sheet = sheetFor(n);
   if (!sheet) return;
-  const job = {
-    cancelled: false,
-    task: null,
-    cancel() {
-      this.cancelled = true;
-      this.task?.cancel();
-      if (jobs.get(n) === this) jobs.delete(n); // free the slot now
-    },
-  };
-  jobs.set(n, job);
-  let page = null;
-  let canvas = null;
-  try {
-    page = await doc.getPage(n);
-    if (job.cancelled) throw new Error('cancelled');
-    measure(n, page); // only now, right before drawing
-
-    const width = host.clientWidth;
-    const cssWidth = sheet.clientWidth || width || 360;
-    const base = page.getViewport({ scale: 1 });
-    let scale = (cssWidth * density()) / base.width;
-    const pixels = base.width * base.height * scale * scale;
-    if (pixels > MAX_PIXELS) scale *= Math.sqrt(MAX_PIXELS / pixels);
-    const viewport = page.getViewport({ scale });
-
-    canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `Page ${km(n)}`);
-    job.task = page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport });
-    await job.task.promise;
-    if (job.cancelled) throw new Error('cancelled');
-
-    freeCanvas(sheet.querySelector('canvas')); // old canvas when re-drawing at a new width
-    sheet.replaceChildren(canvas);
+  const [w, h] = sizes[n - 1];
+  const img = new Image(w, h); // width/height reserve the box even without CSS
+  img.alt = `Page ${n}`;
+  img.decoding = 'async';
+  loading.set(n, img);
+  img.onload = () => {
+    loading.delete(n);
+    loaded.add(n);
+    sheet.replaceChildren(img);
     sheet.classList.add('is-rendered');
-    rendered.set(n, { page, width });
-  } catch (err) {
-    freeCanvas(canvas);
-    if (job.cancelled || err?.name === 'RenderingCancelledException') {
-      if (page && !rendered.has(n)) page.cleanup();
-    } else {
-      console.error(err);
-      failed.add(n);
-      sheet.classList.add('is-error');
-    }
-  } finally {
-    if (jobs.get(n) === job) jobs.delete(n);
-    pump();
-  }
+    schedule();
+  };
+  img.onerror = () => {
+    loading.delete(n);
+    failed.add(n); // retried when the page scrolls away and back
+    sheet.classList.add('is-error');
+    schedule();
+  };
+  img.src = `${base}${n}.webp`;
 }
 
 // ---------- navigation ----------
@@ -274,9 +199,9 @@ async function render(n) {
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const docY = (el) => el.getBoundingClientRect().top + window.scrollY;
 
-// Pages above the target can change height as they get measured, so after a jump
-// we keep the target pinned until it's drawn and its position holds for two checks
-// (or ~2.5 s pass once the PDF is open). Any user input ends it immediately.
+// Content above the reader (fonts, the contents list) can still shift after a
+// jump, so the target stays pinned until its position holds for two checks
+// (or ~2.5 s pass). Any user input ends it immediately.
 let pin = null;
 
 function stopPin() {
@@ -293,7 +218,7 @@ function jump(n) {
   const sheet = sheetFor(n);
   sheet.scrollIntoView({ block: 'start' });
   pin = { n, y: docY(sheet), top: sheet.getBoundingClientRect().top, stable: 0,
-          since: doc ? performance.now() : 0, born: performance.now(), timer: 0 };
+          born: performance.now(), timer: 0 };
   pin.timer = setTimeout(tick, 120);
 }
 
@@ -301,8 +226,7 @@ function tick() {
   if (!pin) return;
   const sheet = sheetFor(pin.n);
   const now = performance.now();
-  if (!sheet || now - pin.born > 20000) return stopPin();
-  if (doc && !pin.since) pin.since = now;
+  if (!sheet || now - pin.born > 10000) return stopPin();
   const y = docY(sheet);
   const top = sheet.getBoundingClientRect().top;
   if (Math.abs(y - pin.y) > 1 || Math.abs(top - pin.top) > 1) {
@@ -310,10 +234,10 @@ function tick() {
     pin.y = docY(sheet);
     pin.top = sheet.getBoundingClientRect().top;
     pin.stable = 0;
-  } else if (doc && (sheet.classList.contains('is-rendered') || sheet.classList.contains('is-error'))) {
+  } else if (loaded.has(pin.n) || failed.has(pin.n)) {
     pin.stable++;
   }
-  if (pin.stable >= 2 || (pin.since && now - pin.since > 2500)) return stopPin();
+  if (pin.stable >= 2 || now - pin.born > 2500) return stopPin();
   pin.timer = setTimeout(tick, 120);
 }
 
@@ -331,10 +255,8 @@ function step(delta) {
 
 // Real user input ends any automatic scrolling. Taps on prev/next are exempt so a
 // quick double tap still advances from the pending target.
-let touched = false;
 function stopAuto(e) {
   if (e.target instanceof Element && e.target.closest('#prev, #next')) return;
-  touched = true;
   stopPin();
   aim = null;
 }
@@ -374,74 +296,25 @@ function wire() {
     setUrlPage(target);
     jump(target);
   });
-
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(schedule, 250); // plan() re-draws on a big width change
-  });
 }
 
 // ---------- open ----------
 
-async function open() {
-  if (toc && wide.matches) toc.open = true;
-  history.scrollRestoration = 'manual'; // ?p=N is our restore point
-
-  setCount(total);
-  wire();
-
-  const requested = parseInt(new URLSearchParams(location.search).get('p'), 10);
-  const wanted = requested >= 1 ? requested : 1;
-  if (wanted > 1) jump(wanted);
-  else setCurrent(1);
-
-  status('Opening…');
-  try {
-    const pdfjs = await import(`${PDFJS}/build/pdf.min.mjs`);
-    pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}/build/pdf.worker.min.mjs`;
-    const task = pdfjs.getDocument({
-      url: host.dataset.file,
-      disableAutoFetch: true, // fetch only the byte ranges of pages we draw
-      disableStream: true,
-      isEvalSupported: false,
-      cMapUrl: `${PDFJS}/cmaps/`,
-      cMapPacked: true,
-      standardFontDataUrl: `${PDFJS}/standard_fonts/`,
-    });
-    task.onProgress = ({ loaded, total: size }) => {
-      if (size > 0 && !doc) status(`Opening… ${km(Math.min(100, Math.round((loaded / size) * 100)))}%`);
-    };
-    doc = await task.promise;
-  } catch (err) {
-    console.error(err);
-    stopPin();
+function open() {
+  if (!base || !sizes.length) {
     status(ERROR_TEXT);
-    visIO.disconnect();
-    midIO.disconnect();
-    host.replaceChildren();
-    sheets.length = 0;
     if (prevBtn) prevBtn.disabled = true;
     if (nextBtn) nextBtn.disabled = true;
     return;
   }
+  if (toc && wide.matches) toc.open = true;
+  history.scrollRestoration = 'manual'; // ?p=N is our restore point
   status('');
-
-  // Page 1's shape is the best guess for every page not yet measured.
-  doc.getPage(1).then((page) => {
-    defaultRatio = ratioOf(page);
-    measure(1, page);
-    for (let n = 2; n <= sheets.length; n++) {
-      if (!measured.has(n)) sheets[n - 1].style.aspectRatio = defaultRatio;
-    }
-  }).catch(() => {});
-
-  const before = total;
-  setCount(doc.numPages);
-  if (pin && pin.n > total) jump(total); // fewer pages than data-pages said
-  // A deep link past the old placeholder count may fit the real page count.
-  else if (wanted > before && total > before && !touched) jump(wanted);
-  schedule();
+  build();
+  wire();
+  const requested = parseInt(new URLSearchParams(location.search).get('p'), 10);
+  if (requested > 1) jump(requested);
+  else setCurrent(1);
 }
 
 if (host) open();

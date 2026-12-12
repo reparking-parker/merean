@@ -1,0 +1,7 @@
+__pycache__/
+*.part
+raw/
+data/programs.json
+node_modules/
+.wrangler/
+.env

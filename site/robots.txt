@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://merean.reparked.dev/sitemap.xml

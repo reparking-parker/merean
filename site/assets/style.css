@@ -1,0 +1,74 @@
+:root {
+  --bg: #fbfaf7;
+  --ink: #1c1b19;
+  --muted: #6b6862;
+  --line: #e4e0d8;
+  --accent: #a8471f;
+  --width: 44rem;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0 auto;
+  padding: 1.25rem 1.15rem 5rem;
+  max-width: var(--width);
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.0625rem/1.75 "Khmer OS", "Khmer UI", "Noto Sans Khmer", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header nav { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+header a { font-weight: 600; }
+
+main { padding-top: 1.4rem; }
+
+h1, h2 { line-height: 1.45; font-weight: 650; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.05rem; margin: 2.2rem 0 .4rem; color: var(--muted); font-weight: 600; }
+
+p { margin: .6rem 0; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration: none; }
+
+.crumb { font-size: .95rem; color: var(--muted); }
+.meta { color: var(--muted); font-size: .9rem; margin: .3rem 0 .9rem; }
+.actions { margin: 1rem 0 1.6rem; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
+.actions a:first-child { font-weight: 600; }
+
+.index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.index li { border-bottom: 1px solid var(--line); }
+.index a { display: block; padding: .7rem .1rem; text-decoration: none; color: var(--ink); }
+.index a:hover { color: var(--accent); }
+.index small { display: block; color: var(--muted); font-size: .85rem; }
+
+.lessons { padding-left: 2.1rem; }
+.lessons a { display: block; padding: .32rem .1rem; }
+
+#viewer { display: flex; flex-direction: column; gap: .7rem; }
+#viewer .sheet { margin: 0; aspect-ratio: 1 / 1.41; background: #fff; border: 1px solid var(--line); }
+#viewer canvas { display: block; width: 100%; height: auto; }
+#viewer .label { font-size: .78rem; color: var(--muted); }
+
+.pager { display: flex; align-items: center; gap: .8rem; margin: 1.1rem 0; }
+.pager .meta { margin: 0; }
+
+button {
+  font: inherit;
+  padding: .35rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+
+footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 30rem) {
+  body { font-size: 1rem; }
+  h1 { font-size: 1.35rem; }
+}

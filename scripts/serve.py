@@ -1,4 +1,4 @@
-"""Local preview: site at /, merged PDFs at /books/, with byte ranges."""
+"""Local preview: site at /, merged PDFs at /books/ (with byte ranges), page images at /pages/."""
 import os
 import re
 import sys
@@ -16,6 +16,9 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def translate_path(self, path):
+        if path.startswith('/pages/'):
+            rel = path[len('/pages/'):].split('?')[0]
+            return os.path.join(config.PAGES, rel.replace('/', os.sep))
         if path.startswith('/books/'):
             rel = path[len('/books/'):].split('?')[0]
             return os.path.join(config.BOOKS, rel.replace('/', os.sep))

@@ -76,7 +76,6 @@ LEVELS = [
     ('Upper secondary', 'មធ្យមសិក្សាទុតិយភូមិ', range(10, 13)),
 ]
 
-PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs'
 
 INK = '#161513'
 PAPER = '#f6f3ec'
@@ -321,6 +320,24 @@ def build():
         COVERS.update(json.load(open(os.path.join(config.DATA, 'covers.json'), encoding='utf8')))
     except (OSError, ValueError):
         pass
+    # real lesson start pages for books merged from per-lesson PDFs
+    # (scripts/lesson_pages.py); flagged books get contents without page links
+    try:
+        lesson_map = json.load(open(os.path.join(config.DATA, 'lesson_pages.json'), encoding='utf8'))
+    except (OSError, ValueError):
+        lesson_map = {}
+    for book in catalog:
+        key = f"{book['grade']}/{book['slug']}"
+        if not (book['toc'] and all(t.get('url') for t in book['toc'])):
+            continue
+        starts = lesson_map.get('pages', {}).get(key)
+        book['toc'] = [dict(t, page=starts[i] if starts else None) for i, t in enumerate(book['toc'])]
+    # pixel size of every page image (scripts/make_pages.py); the reader reserves
+    # each page's box from it before the image loads
+    try:
+        page_sizes = json.load(open(os.path.join(config.DATA, 'page_sizes.json'), encoding='utf8'))
+    except (OSError, ValueError):
+        page_sizes = {}
     for stale in ORDER + ['about']:
         shutil.rmtree(os.path.join(config.SITE, stale), ignore_errors=True)
 
@@ -532,15 +549,14 @@ def build():
 
     # ---- book pages ----
     book_head = (
-        '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
-        f'<link rel="preconnect" href="{esc(origin(config.BOOKS_BASE))}" crossorigin>\n'
-        f'<link rel="modulepreload" href="{PDFJS}" crossorigin>\n')
+        f'<link rel="preconnect" href="{esc(origin(config.PAGES_BASE))}">\n')
     viewer_script = f'<script type="module" src="{esc(asset_url("viewer.js"))}"></script>\n'
 
     for book in catalog:
         grade_en = GRADES_EN[book['grade']]
         url = esc(pdf_url(book))
         pages = book['pdf_pages']
+        sizes = page_sizes.get(f"{book['grade']}/{book['slug']}", '')
 
         mates = [b for b in by_grade[book['grade']] if b['subject'] == book['subject'] and b['slug'] != book['slug']]
         related = ''
@@ -555,6 +571,8 @@ def build():
                 f'<li><a href="?p={item["page"]}" data-page="{item["page"]}">'
                 f'<span class="lesson-title" lang="km">{esc(item["title"])}</span>'
                 f'<span class="lesson-page">{item["page"]}</span></a></li>\n'
+                if item['page'] else
+                f'<li><span class="lesson-row"><span class="lesson-title" lang="km">{esc(item["title"])}</span></span></li>\n'
                 for item in book['toc'])
             toc = ('<details class="toc" id="toc">\n'
                    f'<summary>Contents <span class="meta">({len(book["toc"])} lessons)</span></summary>\n'
@@ -586,7 +604,9 @@ def build():
             '<button type="submit" class="btn btn-ghost">Go</button>\n'
             '</form>\n\n'
             '<p id="status" class="status" role="status">Opening…</p>\n'
-            f'<div id="viewer" class="viewer" data-file="{url}" data-pages="{pages}"></div>\n'
+            f'<div id="viewer" class="viewer" data-file="{url}" data-pages="{pages}"'
+            + (f' data-base="{esc(config.PAGES_BASE)}/{book["grade"]}/{book["slug"]}/" data-sizes="{sizes}"'
+               if sizes else '') + '></div>\n'
             f'<noscript><p class="status">Reading here needs JavaScript. <a href="{url}">Download the PDF</a></p></noscript>\n\n'
             '<div class="pager" id="pager">\n'
             '<button type="button" id="prev" class="btn" aria-label="Previous page">Prev</button>\n'

@@ -36,10 +36,12 @@ def merge(book):
     tmp = dest + '.part'
 
     current = 0
+    part_starts = []  # 0-based first page of each per-lesson file in the merged PDF
     with Pdf.new() as out:
         first = True
         for path in paths:
             with pikepdf.open(path, password=config.PDF_PASSWORD) as src:
+                part_starts.append(current)
                 out.pages.extend(src.pages)
                 current += len(src.pages)
             if first and len(out.docinfo) == 0:
@@ -47,11 +49,12 @@ def merge(book):
                 first = False
 
         with out.open_outline() as outline:
-            for item in book['toc']:
-                page = item['page']
+            for i, item in enumerate(book['toc']):
                 if book['general_url']:
-                    page = min(max(page, 1), len(out.pages))
-                outline.root.append(pikepdf.OutlineItem(item['title'], page - 1))
+                    index = min(max(item['page'], 1), len(out.pages)) - 1
+                else:
+                    index = part_starts[i]  # toc page is the lesson's file number, not its page
+                outline.root.append(pikepdf.OutlineItem(item['title'], index))
 
         out.save(tmp, linearize=True)
 

@@ -18,3 +18,9 @@ SITE_URL = 'https://merean.reparked.dev'
 BOOKS_BASE = os.environ.get('MEREAN_BOOKS_BASE', 'https://pub-89aa78000ccf4186b880b781169b7e1a.r2.dev')
 
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) merean-archive/1.0'
+
+# rendered page images (scripts/make_pages.py), uploaded to R2 under pages/
+PAGES = os.environ.get('MEREAN_PAGES') or os.path.join(
+    os.path.expanduser('~'), 'Desktop', 'merean-pages')
+# where the reader loads page images from: <PAGES_BASE>/<grade>/<slug>/<n>.webp
+PAGES_BASE = os.environ.get('MEREAN_PAGES_BASE', BOOKS_BASE + '/pages')

@@ -53,6 +53,83 @@ BRAND_MARK = (f'<svg class="brand-mark" viewBox="0 0 32 32" width="28" height="2
               f'aria-hidden="true" focusable="false">{MARK}</svg>')
 
 
+# subject -> (icon in /assets/icons.svg, cover tone); first substring match wins.
+# Tones stay inside the palette: ink (black), orange, blue, paper (white).
+SUBJECT_STYLES = [
+    ('គណិត', 'math', 'ink'),
+    ('រូបវិទ្យា', 'atom', 'ink'),
+    ('គីមី', 'flask', 'ink'),
+    ('ជីវវិទ្យា', 'leaf', 'blue'),
+    ('ផែនដី', 'mountain', 'blue'),
+    ('ភូមិវិទ្យា', 'map', 'blue'),
+    ('សុខភាព', 'health', 'blue'),
+    ('វិទ្យាសាស្ត្រ', 'science', 'blue'),
+    ('អក្សរសាស្ត្រ', 'book', 'orange'),
+    ('ខ្មែរ', 'khmer', 'orange'),
+    ('ប្រវត្តិ', 'temple', 'orange'),
+    ('ពលរដ្ឋ', 'civic', 'orange'),
+    ('សង្គម', 'people', 'orange'),
+    ('សេដ្ឋកិច្ច', 'chart', 'orange'),
+    ('គេហ', 'home', 'orange'),
+    # general books
+    ('អភិវឌ្ឍ', 'sprout', 'orange'),
+    ('ជំនួញ', 'briefcase', 'ink'),
+    ('បង្រៀន', 'cap', 'blue'),
+    ('ដឹកនាំ', 'flag', 'ink'),
+    ('បុគ្គល', 'star', 'orange'),
+    ('លក់', 'tag', 'blue'),
+    ('និយាយ', 'speech', 'orange'),
+    ('អាស៊ាន', 'globe', 'blue'),
+]
+# subjects shown first on a grade tile's stack of covers
+STACK_PRIORITY = ['ខ្មែរ', 'គណិត', 'វិទ្យាសាស្ត្រ', 'ជីវវិទ្យា', 'រូបវិទ្យា', 'សង្គម', 'ប្រវត្តិ']
+
+ICONS = '/assets/icons.svg'  # set to the cache-busted URL in build()
+COVERS = {}                   # 'grade/slug' -> [w, h], from data/covers.json (scripts/make_covers.py)
+
+
+def subject_style(subject):
+    for needle, icon_key, tone in SUBJECT_STYLES:
+        if needle in (subject or ''):
+            return icon_key, tone
+    return 'book', 'paper'
+
+
+def icon(key, cls='ico', hidden=True):
+    aria = ' aria-hidden="true"' if hidden else ''
+    return f'<svg class="{cls}"{aria}><use href="{ICONS}#{key}"/></svg>'
+
+
+def cover(book):
+    """A real cover thumbnail when scripts/make_covers.py made one, else a flat drawn cover."""
+    key = f"{book['grade']}/{book['slug']}"
+    answer = ' cover-answer' if book['kind'] == 'answer' else ''
+    if key in COVERS:
+        w, h = COVERS[key]
+        return (f'<img class="cover cover-img{answer}" src="/assets/covers/{key}.webp" width="{w}" height="{h}" '
+                'alt="" loading="lazy" decoding="async">')
+    icon_key, tone = subject_style(book['subject'])
+    return f'<span class="cover cover-{tone}{answer}" aria-hidden="true">{icon(icon_key, hidden=False)}</span>'
+
+
+def stack(books, limit=3):
+    """Up to `limit` covers of different subjects, fanned behind each other."""
+    def rank(b):
+        for i, needle in enumerate(STACK_PRIORITY):
+            if needle in b['subject']:
+                return i
+        return len(STACK_PRIORITY)
+    picked, seen = [], set()
+    for b in sorted((b for b in books if b['kind'] == 'book'), key=rank) or books:
+        if b['subject'] in seen:
+            continue
+        seen.add(b['subject'])
+        picked.append(b)
+        if len(picked) == limit:
+            break
+    return '<span class="stack" aria-hidden="true">' + ''.join(cover(b) for b in picked).replace(' aria-hidden="true"', '') + '</span>'
+
+
 def esc(value):
     return html.escape(value or '', quote=True)
 
@@ -150,8 +227,14 @@ def grade_sort_key(book):
 
 
 def build():
+    global ICONS
     catalog = json.load(open(os.path.join(config.DATA, 'catalog.json'), encoding='utf8'))
     os.makedirs(config.SITE, exist_ok=True)
+    ICONS = asset_url('icons.svg')
+    try:
+        COVERS.update(json.load(open(os.path.join(config.DATA, 'covers.json'), encoding='utf8')))
+    except (OSError, ValueError):
+        pass
     for stale in ORDER + ['about']:
         shutil.rmtree(os.path.join(config.SITE, stale), ignore_errors=True)
 
@@ -183,21 +266,20 @@ def build():
     for books in by_grade.values():
         books.sort(key=grade_sort_key)
 
-    # ---- search index: [path, title, gradeKm, subject, kindFlag, title_en?] ----
+    # ---- search index: [path, title, gradeKm, subject, kindFlag, icon, tone, hasCover] ----
     indexed = [b for g in ORDER[1:] + ORDER[:1] if g in by_grade for b in by_grade[g]]
-    rows = [[book_path(b), b['title'], GRADES_KM[b['grade']], b['subject'], 1 if b['kind'] == 'answer' else 0]
+    rows = [[book_path(b), b['title'], GRADES_KM[b['grade']], b['subject'], 1 if b['kind'] == 'answer' else 0,
+             *subject_style(b['subject']), 1 if f"{b['grade']}/{b['slug']}" in COVERS else 0]
             for b in indexed]
-    data = json.dumps([r + [b['title_en'] or ''] for r, b in zip(rows, indexed)],
-                      ensure_ascii=False, separators=(',', ':'))
-    if len(data.encode('utf8')) > 70_000:
-        data = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
+    data = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
     write('assets/books.json', data)
 
     # ---- home ----
     levels = []
     for name, grades in LEVELS:
         items = ''.join(
-            f'<li><a class="grade" href="/grade-{i}/"><span class="grade-num">{km_num(i)}</span>'
+            f'<li><a class="grade" href="/grade-{i}/">{stack(by_grade[f"grade-{i}"])}'
+            f'<span class="grade-num">{km_num(i)}</span>'
             f'<span class="grade-name">{GRADES_KM[f"grade-{i}"]}</span>'
             f'<span class="grade-meta">{km_num(len(by_grade[f"grade-{i}"]))} ឯកសារ</span></a></li>\n'
             for i in grades if f'grade-{i}' in by_grade)
@@ -208,26 +290,71 @@ def build():
     if 'general' in by_grade:
         general_cta = (
             '<section class="general-cta">\n'
-            f'<a class="card-link" href="/general/"><span class="card-title">សៀវភៅទូទៅ</span>'
-            f'<span class="meta">{km_num(len(by_grade["general"]))} ឯកសារ · ការអភិវឌ្ឍខ្លួន ជំនួញ ការដឹកនាំ …</span></a>\n'
+            f'<a class="card-link" href="/general/">{stack(by_grade["general"])}'
+            f'<span class="card-text"><span class="card-title">សៀវភៅទូទៅ</span>'
+            f'<span class="meta">{km_num(len(by_grade["general"]))} ឯកសារ · ការអភិវឌ្ឍខ្លួន ជំនួញ ការដឹកនាំ …</span></span></a>\n'
             '</section>\n')
+
+    total_books = len(catalog)
+    school_books = sum(len(v) for k, v in by_grade.items() if k != 'general')
+    hero_books = []
+    # a fan of five covers for the hero: blue, black, orange (front), black, blue
+    for needle, grade in (('ជីវវិទ្យា', 10), ('គណិត', 9), ('ខ្មែរ', 7), ('រូបវិទ្យា', 11), ('ភូមិវិទ្យា', 8)):
+        pool = [b for b in by_grade.get(f'grade-{grade}', []) if b['kind'] == 'book' and needle in b['subject']]
+        if pool:
+            hero_books.append(pool[0])
+    hero_art = ('<div class="hero-art" aria-hidden="true">'
+                + ''.join(cover(b) for b in hero_books).replace(' aria-hidden="true"', '') + '</div>')
+
+    steps = (
+        ('layers', 'ជ្រើសថ្នាក់', 'ចុចលើថ្នាក់របស់អ្នក ពីថ្នាក់ទី១ ដល់ទី១២។'),
+        ('book', 'ជ្រើសសៀវភៅ', 'សៀវភៅ និងសៀវភៅកំណែ រៀបតាមមុខវិជ្ជា។'),
+        ('phone', 'អាន ឬទាញយក', 'អានលើទូរស័ព្ទភ្លាមៗ ឬរក្សាទុកជា PDF។'),
+    )
+    features = (
+        ('gift', 'ឥតគិតថ្លៃ', 'គ្មានការជាវ គ្មានការចុះឈ្មោះ គ្មានការផ្សាយពាណិជ្ជកម្ម។'),
+        ('phone', 'លឿនលើទូរស័ព្ទធម្មតា', 'ផ្ទុកតែទំព័រដែលអ្នកកំពុងអាន ដើម្បីសន្សំទិន្នន័យ។'),
+        ('download', 'អានពេលគ្មានអ៊ីនធឺណិត', 'ទាញយក PDF ទុកក្នុងទូរស័ព្ទ ហើយអានបានគ្រប់ពេល។'),
+        ('shield', 'ខ្លឹមសារពីក្រសួងអប់រំ', 'សៀវភៅសិក្សា និងសៀវភៅកំណែ របស់ក្រសួងអប់រំ យុវជន និងកីឡា។'),
+    )
+    how = (
+        '<section class="how" aria-labelledby="how-title">\n'
+        '<h2 id="how-title" class="section-title">របៀបប្រើ</h2>\n<ol class="steps">\n'
+        + ''.join(f'<li class="step"><span class="step-num">{km_num(n)}</span>'
+                  f'<span class="step-text"><b>{t}</b><span class="meta">{d}</span></span></li>\n'
+                  for n, (k, t, d) in enumerate(steps, 1))
+        + '</ol>\n</section>\n\n'
+        '<section class="why" aria-labelledby="why-title">\n'
+        '<h2 id="why-title" class="section-title">ធ្វើឡើងសម្រាប់សិស្ស</h2>\n<ul class="features">\n'
+        + ''.join(f'<li class="feature">{icon(k, "ico feature-ico")}<h3>{t}</h3><p class="meta">{d}</p></li>\n'
+                  for k, t, d in features)
+        + '</ul>\n</section>\n\n')
 
     write('index.html', layout(
         'សៀវភៅសិក្សា ឥតគិតថ្លៃ · ថ្នាក់ទី១ ដល់ទី១២',
         '<section class="hero">\n'
-        '<h1>សៀវភៅសិក្សា ឥតគិតថ្លៃ</h1>\n'
-        '<p class="lede">សៀវភៅ និងសៀវភៅកំណែ ពីថ្នាក់ទី១ ដល់ថ្នាក់ទី១២។ អានលើទូរស័ព្ទ ឬទាញយក PDF។ មិនបាច់ចុះឈ្មោះ។</p>\n'
-        '<form class="search" role="search" action="/" method="get" hidden>\n'
+        '<div class="hero-text">\n'
+        '<h1>សៀវភៅសិក្សាគ្រប់ថ្នាក់ នៅក្នុងទូរស័ព្ទរបស់អ្នក</h1>\n'
+        '<p class="lede">សៀវភៅ និងសៀវភៅកំណែ ពីថ្នាក់ទី១ ដល់ថ្នាក់ទី១២។ អានភ្លាមៗ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។ មិនបាច់ចុះឈ្មោះ។</p>\n'
+        '</div>\n'
+        + hero_art + '\n'
+        f'<form class="search" role="search" action="/" method="get" data-icons="{esc(ICONS)}" hidden>\n'
+        f'{icon("search", "ico search-ico")}\n'
         '<label class="visually-hidden" for="q">ស្វែងរកសៀវភៅ</label>\n'
         '<input id="q" name="q" type="search" placeholder="ស្វែងរក ឧ. គណិតវិទ្យា ថ្នាក់ទី៩" autocomplete="off" enterkeyhint="search">\n'
         '</form>\n'
         '<ol class="results" id="results" hidden aria-live="polite"></ol>\n'
+        '<ul class="facts">'
+        f'<li>{icon("layers")}<span><b>{km_num(school_books)}</b> សៀវភៅសិក្សា</span></li>'
+        f'<li>{icon("book")}<span><b>{km_num(total_books - school_books)}</b> សៀវភៅទូទៅ</span></li>'
+        f'<li>{icon("gift")}<span>ឥតគិតថ្លៃ</span></li>'
+        '</ul>\n'
         '</section>\n\n'
         '<section class="levels" id="grades" aria-labelledby="grades-title">\n'
         '<h2 id="grades-title" class="section-title">ជ្រើសរើសថ្នាក់</h2>\n'
         + '\n'.join(levels) +
         '\n</section>\n\n'
-        + general_cta,
+        + general_cta + '\n' + how,
         'សៀវភៅសិក្សា និងសៀវភៅកំណែ ថ្នាក់ទី១ ដល់ថ្នាក់ទី១២ និងសៀវភៅទូទៅ។ អានលើទូរស័ព្ទ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។',
         page='home',
         scripts=f'<script type="module" src="{esc(asset_url("search.js"))}"></script>\n'))
@@ -241,16 +368,18 @@ def build():
         chips = []
         blocks = []
         for n, (subject, items) in enumerate(groups.items(), 1):
-            chips.append(f'<a class="chip" href="#s{n}">{esc(subject)}</a>')
+            icon_key, _ = subject_style(subject)
+            chips.append(f'<a class="chip" href="#s{n}">{icon(icon_key)}{esc(subject)}</a>')
             links = ''.join(
-                f'<li><a class="book" href="{book_path(b)}"><span class="book-title">{esc(b["title"])}</span>'
+                f'<li><a class="book" href="{book_path(b)}">{cover(b)}<span class="book-text">'
+                f'<span class="book-title">{esc(b["title"])}</span>'
                 f'<span class="book-meta">{kind_tags(b)} {km_num(b["pdf_pages"])} ទំព័រ'
                 + (f' · {esc(b["price"])}' if b['price'] else '')
-                + '</span></a></li>\n'
+                + '</span></span></a></li>\n'
                 for b in items)
             blocks.append(
                 f'<section class="subject" id="s{n}" aria-labelledby="s{n}-t">\n'
-                f'<h2 id="s{n}-t" class="subject-title">{esc(subject)}</h2>\n'
+                f'<h2 id="s{n}-t" class="subject-title">{icon(icon_key)}{esc(subject)}</h2>\n'
                 f'<ul class="books">\n{links}</ul>\n</section>')
 
         if grade == 'general':
@@ -309,11 +438,13 @@ def build():
             f'{book["title"]} · {grade_km}',
             crumb((f'/{book["grade"]}/', grade_km), current=book['title']) + '\n'
             '<header class="book-head">\n'
+            + cover(book).replace(' loading="lazy"', '') + '\n'
+            '<div class="book-head-text">\n'
             f'<h1>{esc(book["title"])}</h1>\n'
             f'<p class="meta">{meta}</p>\n'
             '<p class="actions">\n'
-            f'<a class="btn btn-primary" href="{url}" download>ទាញយក PDF{size_label(book)}</a>\n'
-            '</p>'
+            f'<a class="btn btn-primary" href="{url}" download>{icon("download")}ទាញយក PDF{size_label(book)}</a>\n'
+            '</p>\n</div>'
             + related +
             '\n</header>\n\n'
             '<div class="reader">\n'

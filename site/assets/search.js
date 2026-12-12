@@ -32,9 +32,12 @@ function load() {
             gradeKm: row[2],
             subject: row[3],
             answer: row[4] === 1,
+            icon: row[5] || 'book',
+            tone: row[6] || 'paper',
+            hasCover: row[7] === 1,
             grade: grade ? Number(grade[1]) : 0,
-            titleN: norm(row[1]) + ' ' + norm(row[5]),
-            hay: norm([row[1], row[2], row[3], row[5]].join(' ')),
+            titleN: norm(row[1]),
+            hay: norm([row[1], row[2], row[3]].join(' ')),
           };
         });
       })
@@ -82,6 +85,34 @@ function el(tag, cls, text) {
   return node;
 }
 
+const ICONS = (form && form.dataset.icons) || '/assets/icons.svg';
+const SVG = 'http://www.w3.org/2000/svg';
+
+// Same markup build_site.py writes: a real cover thumbnail, or a flat drawn cover with the subject icon.
+function cover(b) {
+  const answer = b.answer ? ' cover-answer' : '';
+  if (b.hasCover) {
+    const img = el('img', 'cover cover-img' + answer);
+    img.src = '/assets/covers/' + b.path.replace(/^\/|\/$/g, '') + '.webp';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.width = 60;
+    img.height = 84;
+    return img;
+  }
+  const span = el('span', 'cover cover-' + b.tone + answer);
+  span.setAttribute('aria-hidden', 'true');
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG, 'use');
+  use.setAttribute('href', ICONS + '#' + b.icon);
+  svg.append(use);
+  span.append(svg);
+  return span;
+}
+
 function render(query) {
   if (!query.trim()) {
     list.replaceChildren();
@@ -95,7 +126,9 @@ function render(query) {
     a.href = b.path;
     const meta = [b.gradeKm, b.subject];
     if (b.answer) meta.push('ចម្លើយ');
-    a.append(el('span', 'result-title', b.title), el('span', 'meta', meta.join(' · ')));
+    const text = el('span', 'result-text');
+    text.append(el('span', 'result-title', b.title), el('span', 'meta', meta.join(' · ')));
+    a.append(cover(b), text);
     li.append(a);
     return li;
   });

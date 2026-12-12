@@ -169,18 +169,71 @@ main { padding-block: var(--s4) var(--s7); }
 .results, .books { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .results li + li, .books li + li, .lessons li + li { border-top: 1px solid var(--line); }
 .result, .book {
-  display: flex; flex-direction: column; gap: var(--s1); min-height: var(--tap); padding: var(--s3) var(--s4);
+  display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s3) var(--s4);
 }
+.result .cover, .book .cover { --cover-w: 2.75rem; }
+.result-text, .book-text { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .result, .grade, .card-link, .book, .lessons a { color: var(--ink); text-decoration: none; }
 .result:focus-visible, .book:focus-visible, .lessons a:focus-visible, .toc summary:focus-visible { outline-offset: -2px; }
+
+/* ---------- Icons + covers ---------- */
+/* Line icons from /assets/icons.svg, drawn in currentColor */
+.ico { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; }
+.chip .ico, .btn .ico { margin-inline-end: var(--s2); }
+.chip .ico { color: var(--accent-text); }
+.subject-title { display: flex; align-items: center; gap: var(--s2); }
+.subject-title .ico { color: var(--accent-text); }
+
+/* A book cover: a real thumbnail (scripts/make_covers.py) or a flat drawn one in the palette.
+   Size it with --cover-w; the 5:7 shape is fixed so nothing shifts while images load. */
+.cover {
+  --cover-w: 3rem;
+  position: relative; flex: none; display: inline-grid; place-items: center; overflow: hidden;
+  width: var(--cover-w); aspect-ratio: 5 / 7; height: auto; border-radius: 2px 5px 5px 2px;
+  background: var(--paper-deep); color: var(--ink);
+}
+.cover::before { /* the spine */
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 12%; background: rgb(0 0 0 / .2);
+}
+.cover .ico { position: relative; width: 48%; height: auto; aspect-ratio: 1; }
+.cover-ink { background: var(--ink); color: var(--accent); }
+.cover-orange { background: var(--accent); color: var(--ink); }
+.cover-blue { background: var(--blue); color: #fff; }
+.cover-paper { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.cover-paper::before { background: var(--line); }
+.cover-answer::after { /* answer keys: a white band across the foot */
+  content: ""; position: absolute; inset: auto 0 9% 12%; height: 11%; background: #fff;
+}
+.cover-paper.cover-answer::after { background: var(--ink); }
+img.cover { object-fit: cover; background: var(--paper-deep); box-shadow: inset 0 0 0 1px var(--line); }
+img.cover::before { content: none; }
+
+/* Covers fanned behind each other (grade tiles, general card) */
+.stack { position: relative; display: block; width: 100%; height: calc(var(--cover-w) * 1.4 + .5rem); --cover-w: 2.6rem; }
+.stack .cover { transition: transform .2s; position: absolute; bottom: 0; left: 50%; margin-left: calc(var(--cover-w) / -2); }
+.stack .cover:nth-child(1) { transform: translateX(-62%) rotate(-9deg); }
+.stack .cover:nth-child(2) { z-index: 1; transform: translateY(-.35rem); }
+.stack .cover:nth-child(3) { transform: translateX(62%) rotate(9deg); }
 
 /* ---------- Home ---------- */
 .hero { padding-block: var(--s5) var(--s2); }
 .hero h1 { font-size: var(--fs-xl); margin-bottom: var(--s3); }
-.search { margin-top: var(--s5); }
+.hero .lede { margin: 0; }
+
+/* Five covers in a fan, the orange Khmer book at the front */
+.hero-art { display: flex; justify-content: center; align-items: flex-end; margin-top: var(--s5); padding-top: var(--s3); }
+.hero-art .cover { --cover-w: clamp(3.5rem, 17vw, 5.25rem); margin-inline: calc(var(--cover-w) * -.14); }
+.hero-art .cover:nth-child(1) { transform: rotate(-12deg) translateY(.6rem); }
+.hero-art .cover:nth-child(2) { transform: rotate(-6deg) translateY(.1rem); z-index: 1; }
+.hero-art .cover:nth-child(3) { transform: translateY(-.35rem); z-index: 2; --cover-w: clamp(4.25rem, 21vw, 6.25rem); }
+.hero-art .cover:nth-child(4) { transform: rotate(6deg) translateY(.1rem); z-index: 1; }
+.hero-art .cover:nth-child(5) { transform: rotate(12deg) translateY(.6rem); }
+
+.search { position: relative; margin-top: var(--s5); }
+.search-ico { position: absolute; left: var(--s4); top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .search input {
   -webkit-appearance: none; appearance: none; width: 100%; min-height: 3.25rem;
-  padding: var(--s2) var(--s4); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  padding: var(--s2) var(--s4) var(--s2) calc(var(--s4) + 1.25em + var(--s2)); border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--surface); line-height: 1.7;
 }
 .search input::placeholder { color: var(--ink-2); opacity: 1; }
@@ -189,6 +242,19 @@ main { padding-block: var(--s4) var(--s7); }
 .result-title { font-weight: 600; }
 .results-empty { padding: var(--s3) var(--s4); color: var(--ink-2); }
 
+.facts { list-style: none; margin: var(--s4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font-size: var(--fs-sm); color: var(--ink-2); }
+.facts li { display: inline-flex; align-items: center; gap: var(--s2); }
+.facts .ico { color: var(--accent-text); }
+.facts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 48rem) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--s6); align-items: center; }
+  .hero-text { grid-column: 1; grid-row: 1; }
+  .hero-art { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
+  .hero > :not(.hero-text, .hero-art) { grid-column: 1; }
+  .hero .search { margin-top: var(--s4); }
+}
+
 .section-title { margin-top: var(--s6); }
 .level { margin-top: var(--s3); }
 .level + .level { margin-top: var(--s5); }
@@ -196,7 +262,7 @@ main { padding-block: var(--s4) var(--s7); }
 .grades { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 @media (min-width: 40rem) { .grades { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .grade {
-  display: flex; flex-direction: column; height: 100%; padding: var(--s2) var(--s3) var(--s3);
+  display: flex; flex-direction: column; align-items: center; text-align: center; height: 100%; padding: var(--s3) var(--s2);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   transition: border-color .15s, transform .12s;
 }
@@ -215,6 +281,32 @@ main { padding-block: var(--s4) var(--s7); }
 }
 .card-title { display: block; font: 700 var(--fs-md)/1.5 var(--font-head); margin-bottom: var(--s1); }
 .card-link .meta { display: block; }
+.general-cta .card-link { display: flex; align-items: center; gap: var(--s4); }
+.general-cta .stack { width: 6.5rem; flex: none; --cover-w: 2.4rem; }
+.card-text { min-width: 0; }
+
+/* How it works: three numbered steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.step { display: flex; align-items: center; gap: var(--s4); }
+.step-num {
+  flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--ink); color: #fff; font: 700 var(--fs-md)/1 var(--font-head);
+}
+.step-text { display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 48rem) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); }
+  .step { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+}
+
+/* Why merean: four plain cards with an icon each */
+.features { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+@media (min-width: 40rem) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.feature { padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.feature-ico {
+  width: 2.75rem; height: 2.75rem; padding: .6rem; margin-bottom: var(--s3);
+  border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-text);
+}
+.feature h3 { font-size: var(--fs-md); margin-bottom: var(--s1); }
 
 /* ---------- Grade page ---------- */
 .page-head { margin-bottom: var(--s2); }
@@ -232,7 +324,12 @@ main { padding-block: var(--s4) var(--s7); }
 .page-404 main { padding-top: var(--s6); }
 
 /* ---------- Book page ---------- */
-.book-head { margin-bottom: var(--s3); }
+.book-head { margin-bottom: var(--s3); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s4); }
+.book-head > .cover { --cover-w: 4.5rem; }
+.book-head-text { flex: 1 1 12rem; min-width: 0; }
+.book-head-text h1 { margin-bottom: var(--s2); }
+.book-head .related { flex-basis: 100%; }
+@media (min-width: 40rem) { .book-head > .cover { --cover-w: 6rem; } }
 .book-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .related { margin-block: var(--s3) 0; }
 
@@ -328,6 +425,8 @@ main { padding-block: var(--s4) var(--s7); }
   .btn-primary:not(:disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
   .pager .btn:not(:disabled):hover { border-color: #fff; }
   .chip:hover, .grade:hover, .card-link:hover { border-color: var(--accent); }
+  .grade:hover .stack .cover:nth-child(1), .card-link:hover .stack .cover:nth-child(1) { transform: translateX(-78%) rotate(-13deg); }
+  .grade:hover .stack .cover:nth-child(3), .card-link:hover .stack .cover:nth-child(3) { transform: translateX(78%) rotate(13deg); }
   .result:hover, .book:hover, .lessons a:hover { background: var(--accent-soft); }
 }
 .btn:not(:disabled):active, .grade:active { transform: scale(.97); }

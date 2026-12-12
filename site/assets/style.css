@@ -1,74 +1,339 @@
-:root {
-  --bg: #fbfaf7;
-  --ink: #1c1b19;
-  --muted: #6b6862;
-  --line: #e4e0d8;
-  --accent: #a8471f;
-  --width: 44rem;
+/* merean — one stylesheet. Mobile first (360px), Khmer first.
+   Paper + near-black ink, orange as the one accent, blue only for links and focus. */
+
+/* ---------- Font: Battambang Bold, Khmer subset, headings only (38 KB, OFL) ---------- */
+@font-face {
+  font-family: "Battambang";
+  src: url(fonts/battambang-700-khmer.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+  /* widths matched to Noto Sans Khmer Bold (the usual Android fallback) so the swap barely reflows */
+  size-adjust: 110%;
+  ascent-override: 115%;
+  descent-override: 38%;
+  line-gap-override: 0%;
 }
 
-* { box-sizing: border-box; }
+/* ---------- Tokens ---------- */
+:root {
+  --bg: #f6f3ec; /* paper */
+  --paper-deep: #ece6da; /* behind the white pages in the reader */
+  --surface: #fff;
+  --ink: #161513;
+  --ink-2: #5a554c; /* muted text, 6.7:1 on paper */
+  --line: #ddd5c6; /* hairlines */
+  --line-strong: #8a8070; /* input and ghost-button borders */
+  --accent: #e8772e; /* orange: primary fill, active, marks (same as the logo ribbon) */
+  --accent-hover: #d4661f;
+  --accent-ink: #161513; /* text on orange, 6.2:1 */
+  --accent-soft: #fdebd9; /* hover / pressed tint */
+  --accent-text: #b14a05; /* orange used as text: grade numerals */
+  --blue: #1d4fc4; /* swap or drop the blue here, in one line */
+  --link: var(--blue);
+  --focus: var(--blue);
+  --focus-dark: #8fb4ff; /* focus ring on the black pager */
 
-html { -webkit-text-size-adjust: 100%; }
+  --font-body: "Kantumruy Pro", "Noto Sans Khmer", "Khmer UI", "Khmer OS System", "Khmer Sangam MN", system-ui, sans-serif;
+  --font-head: "Battambang", var(--font-body);
+  --fs-sm: .875rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.25rem;
+  --fs-lg: 1.625rem;
+  --fs-xl: 2.125rem;
 
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
+  --radius: 6px;
+  --tap: 44px;
+  --wrap: 44rem;
+  --wrap-wide: 68rem;
+  --gutter: 1rem;
+}
+@media (min-width: 40rem) { :root { --gutter: 1.5rem; } }
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0 auto;
-  padding: 1.25rem 1.15rem 5rem;
-  max-width: var(--width);
+  margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 1.0625rem/1.75 "Khmer OS", "Khmer UI", "Noto Sans Khmer", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 400 var(--fs-base)/1.7 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { font-family: var(--font-head); font-weight: 700; line-height: 1.5; margin: 0 0 var(--s2); text-wrap: balance; }
+h1 { font-size: var(--fs-lg); }
+h2 { font-size: var(--fs-md); }
+h3 { font-size: var(--fs-base); }
+p { margin: 0 0 var(--s3); text-wrap: pretty; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .25em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+svg { display: block; }
+button, input { font: inherit; color: inherit; }
+
+.wrap { max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gutter); }
+.wrap-wide, .page-book .site-head .wrap, .page-book .site-foot .wrap { max-width: var(--wrap-wide); }
+main { padding-block: var(--s4) var(--s7); }
+
+.skip {
+  position: absolute; left: var(--gutter); top: var(--s2); z-index: 20;
+  padding: var(--s2) var(--s4); background: var(--ink); color: #fff;
+  border-radius: var(--radius); transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-header nav { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
-header a { font-weight: 600; }
-
-main { padding-top: 1.4rem; }
-
-h1, h2 { line-height: 1.45; font-weight: 650; }
-h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
-h2 { font-size: 1.05rem; margin: 2.2rem 0 .4rem; color: var(--muted); font-weight: 600; }
-
-p { margin: .6rem 0; }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-a:hover { text-decoration: none; }
-
-.crumb { font-size: .95rem; color: var(--muted); }
-.meta { color: var(--muted); font-size: .9rem; margin: .3rem 0 .9rem; }
-.actions { margin: 1rem 0 1.6rem; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
-.actions a:first-child { font-weight: 600; }
-
-.index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.index li { border-bottom: 1px solid var(--line); }
-.index a { display: block; padding: .7rem .1rem; text-decoration: none; color: var(--ink); }
-.index a:hover { color: var(--accent); }
-.index small { display: block; color: var(--muted); font-size: .85rem; }
-
-.lessons { padding-left: 2.1rem; }
-.lessons a { display: block; padding: .32rem .1rem; }
-
-#viewer { display: flex; flex-direction: column; gap: .7rem; }
-#viewer .sheet { margin: 0; aspect-ratio: 1 / 1.41; background: #fff; border: 1px solid var(--line); }
-#viewer canvas { display: block; width: 100%; height: auto; }
-#viewer .label { font-size: .78rem; color: var(--muted); }
-
-.pager { display: flex; align-items: center; gap: .8rem; margin: 1.1rem 0; }
-.pager .meta { margin: 0; }
-
-button {
-  font: inherit;
-  padding: .35rem .9rem;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
+/* ---------- Header / footer ---------- */
+/* Phones: brand on one row, the three links on a row under it, left-aligned.
+   Wider: one row, links pushed right. The links' side padding is pulled back
+   so their text lines up with the page edges either way. */
+.site-head { border-bottom: 1px solid var(--line); }
+.site-head .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s4); }
+.brand {
+  display: flex; align-items: center; gap: var(--s2); min-height: 3.5rem;
+  color: var(--ink); text-decoration: none;
+  font: 700 var(--fs-md)/1.5 var(--font-head);
 }
-button:disabled { opacity: .45; cursor: default; }
+.brand-mark { width: 1.75rem; height: 1.75rem; flex: none; }
+.site-nav { display: flex; margin-inline: calc(var(--s3) * -1); }
+.site-nav a {
+  display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s3);
+  color: var(--ink); text-decoration: none; font-weight: 600; white-space: nowrap;
+}
 
-footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.site-foot {
+  border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-sm);
+  padding-block: var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
+}
+.site-foot p { max-width: 36em; }
 
-@media (max-width: 30rem) {
-  body { font-size: 1rem; }
-  h1 { font-size: 1.35rem; }
+/* ---------- Shared bits ---------- */
+/* Breadcrumb: chevrons drawn in CSS; the current item ellipsizes with room for stacked vowels */
+.crumb { display: flex; align-items: center; min-width: 0; font-size: var(--fs-sm); color: var(--ink-2); margin-bottom: var(--s2); }
+.crumb > * { display: inline-flex; align-items: center; min-height: var(--tap); flex: none; }
+.crumb a { color: var(--ink-2); }
+.crumb a::after {
+  content: ""; width: .4em; height: .4em; margin-inline: .7em .8em;
+  border: solid var(--ink-2); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+.crumb [aria-current] {
+  display: block; flex: 0 1 auto; min-width: 0; min-height: 0; padding-block: .35em; line-height: 1.7;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink);
+}
+
+.meta { color: var(--ink-2); font-size: var(--fs-sm); margin: 0; font-variant-numeric: tabular-nums; }
+.lede { color: var(--ink-2); max-width: 34em; }
+
+.tag {
+  display: inline-block; padding: .1em .55em; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; white-space: nowrap;
+}
+.tag-answer { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tag-new { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
+  min-height: var(--tap); padding: var(--s2) var(--s4);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); font-weight: 600; line-height: 1.5;
+  text-decoration: none; cursor: pointer; touch-action: manipulation;
+  transition: background-color .15s, border-color .15s, transform .12s;
+}
+.btn:disabled { opacity: .4; cursor: default; }
+.btn small { font-size: var(--fs-sm); font-weight: 400; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-ghost { background: transparent; border-color: var(--line-strong); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; }
+
+/* Chips: one swipeable row on phones (bleeds to the screen edges), wraps on wide screens */
+.chips {
+  display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  margin: var(--s4) calc(var(--gutter) * -1); padding: var(--s1) var(--gutter);
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: var(--s1) var(--s4);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  color: var(--ink); text-decoration: none; line-height: 1.6; white-space: nowrap;
+}
+@media (min-width: 48rem) {
+  .chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+}
+
+/* Lists: one white panel per list, rows split by hairlines (search results, books, lessons) */
+.results, .books, .lessons { list-style: none; margin: 0; padding: 0; }
+.results, .books { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.results li + li, .books li + li, .lessons li + li { border-top: 1px solid var(--line); }
+.result, .book {
+  display: flex; flex-direction: column; gap: var(--s1); min-height: var(--tap); padding: var(--s3) var(--s4);
+}
+.result, .grade, .card-link, .book, .lessons a { color: var(--ink); text-decoration: none; }
+.result:focus-visible, .book:focus-visible, .lessons a:focus-visible, .toc summary:focus-visible { outline-offset: -2px; }
+
+/* ---------- Home ---------- */
+.hero { padding-block: var(--s5) var(--s2); }
+.hero h1 { font-size: var(--fs-xl); margin-bottom: var(--s3); }
+.search { margin-top: var(--s5); }
+.search input {
+  -webkit-appearance: none; appearance: none; width: 100%; min-height: 3.25rem;
+  padding: var(--s2) var(--s4); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); line-height: 1.7;
+}
+.search input::placeholder { color: var(--ink-2); opacity: 1; }
+.search input:focus-visible { outline-offset: 0; border-color: var(--focus); }
+.results { margin-top: var(--s2); }
+.result-title { font-weight: 600; }
+.results-empty { padding: var(--s3) var(--s4); color: var(--ink-2); }
+
+.section-title { margin-top: var(--s6); }
+.level { margin-top: var(--s3); }
+.level + .level { margin-top: var(--s5); }
+.level-title { font-family: var(--font-body); font-weight: 600; color: var(--ink-2); }
+.grades { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+@media (min-width: 40rem) { .grades { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.grade {
+  display: flex; flex-direction: column; height: 100%; padding: var(--s2) var(--s3) var(--s3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  transition: border-color .15s, transform .12s;
+}
+.grade-num { font: 700 var(--fs-xl)/1.4 var(--font-head); color: var(--accent-text); }
+.grade-name { font-size: var(--fs-sm); font-weight: 600; line-height: 1.6; }
+.grade-meta { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; font-variant-numeric: tabular-nums; }
+
+.general-cta { margin-top: var(--s6); }
+.card-link {
+  position: relative; display: block; padding: var(--s4) var(--s7) var(--s4) var(--s4);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.card-link::after {
+  content: ""; position: absolute; right: 1.25rem; top: 50%; width: .55rem; height: .55rem;
+  border: solid var(--ink); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg);
+}
+.card-title { display: block; font: 700 var(--fs-md)/1.5 var(--font-head); margin-bottom: var(--s1); }
+.card-link .meta { display: block; }
+
+/* ---------- Grade page ---------- */
+.page-head { margin-bottom: var(--s2); }
+.subject { margin-top: var(--s6); scroll-margin-top: var(--s4); }
+.subject-title { margin-bottom: var(--s3); }
+.book-title { font-weight: 600; }
+.book-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2);
+  color: var(--ink-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums;
+}
+
+/* ---------- About / 404 ---------- */
+.page-about main > section { margin-top: var(--s5); }
+.page-about main > .meta { margin-top: var(--s6); }
+.page-404 main { padding-top: var(--s6); }
+
+/* ---------- Book page ---------- */
+.book-head { margin-bottom: var(--s3); }
+.book-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.related { margin-block: var(--s3) 0; }
+
+/* Table of contents (phones: plain list in page flow, no nested scroll) */
+.toc {
+  margin-block: var(--s3); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.toc summary {
+  display: flex; align-items: center; gap: var(--s2); min-height: 3rem; padding: var(--s2) var(--s4);
+  list-style: none; cursor: pointer; font-weight: 700;
+}
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::after {
+  content: ""; margin-inline-start: auto; width: .5rem; height: .5rem;
+  border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg);
+  transition: transform .15s;
+}
+.toc[open] summary::after { transform: translateY(25%) rotate(-135deg); }
+.toc summary .meta { font-weight: 400; }
+.lessons { border-top: 1px solid var(--line); }
+.lessons a {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3);
+  min-height: var(--tap); padding: var(--s2) var(--s4); line-height: 1.6;
+}
+.lesson-title { min-width: 0; overflow-wrap: anywhere; }
+.lesson-page { flex: none; min-width: 2.5em; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* Go-to-page + status (status keeps one line of height so text changes never shift the pages) */
+.goto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s3) 0 0; }
+.goto label { color: var(--ink-2); font-size: var(--fs-sm); }
+.goto input {
+  width: 5.5rem; min-height: var(--tap); padding: var(--s1) var(--s3);
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface);
+  line-height: 1.6; font-variant-numeric: tabular-nums;
+}
+.status { min-height: 1.7em; margin: var(--s1) 0 var(--s2); color: var(--ink-2); font-size: var(--fs-sm); }
+
+/* Pages: white sheets on deeper paper, full-bleed on phones.
+   Box size = width + inline aspect-ratio only; never set a height here. */
+.viewer {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2);
+  margin-inline: calc(var(--gutter) * -1); padding-block: var(--s2); background: var(--paper-deep);
+}
+.sheet {
+  width: 100%; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border-block: 1px solid var(--line);
+  contain: layout paint;
+}
+.sheet .label { color: var(--ink-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.sheet canvas { display: block; width: 100%; height: 100%; }
+.sheet.is-error { background: var(--accent-soft); }
+.sheet.is-error .label { color: var(--accent-text); font-weight: 600; }
+
+/* Pager: black bar stuck to the bottom of the viewport while reading */
+.pager {
+  position: sticky; bottom: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s2) var(--gutter) calc(var(--s2) + env(safe-area-inset-bottom));
+  background: var(--ink); color: #fff;
+}
+.pager .btn { min-width: 5.5rem; background: transparent; border-color: #77716a; color: #fff; }
+.pager :focus-visible { outline-color: var(--focus-dark); }
+.pager-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (min-width: 40rem) {
+  .viewer { margin-inline: 0; padding: var(--s3); border-radius: var(--radius); }
+  .sheet { border-inline: 1px solid var(--line); }
+  .pager { margin-inline: 0; padding-inline: var(--s3); border-radius: var(--radius) var(--radius) 0 0; }
+}
+
+/* Wide: TOC is a sticky left sidebar with its own scroll; reader on the right.
+   A float (not a grid) so the sticky pager's containing block stays the whole .reader.
+   `.toc ~ *` (the TOC is always the first child) rather than :has(), so older WebViews get it too. */
+@media (min-width: 60rem) {
+  .reader { display: flow-root; }
+  .reader .toc {
+    float: left; width: 17rem; position: sticky; top: var(--s4);
+    max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .reader .toc summary { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  .reader .toc ~ * { margin-left: 19rem; }
+}
+
+/* ---------- States ---------- */
+/* Hover only where there is a mouse, so a tap on a phone leaves nothing lit. */
+@media (hover: hover) {
+  a:hover { text-decoration-thickness: 2px; }
+  .site-nav a:hover { text-decoration: underline 2px var(--accent); text-underline-offset: .4em; }
+  .btn:not(:disabled):hover { border-color: var(--ink-2); }
+  .btn-primary:not(:disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .pager .btn:not(:disabled):hover { border-color: #fff; }
+  .chip:hover, .grade:hover, .card-link:hover { border-color: var(--accent); }
+  .result:hover, .book:hover, .lessons a:hover { background: var(--accent-soft); }
+}
+.btn:not(:disabled):active, .grade:active { transform: scale(.97); }
+.chip:active, .grade:active, .card-link:active, .result:active, .book:active, .lessons a:active { background: var(--accent-soft); }
+.pager .btn:not(:disabled):active { background: #2c2a26; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

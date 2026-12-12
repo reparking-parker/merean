@@ -3,7 +3,7 @@
 // .lessons a[data-page], form#goto, details#toc, ?p=N deep links.
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76';
-const ERROR_TEXT = 'បើកមិនបានទេ។ សូមទាញយក PDF ជំនួសវិញ។';
+const ERROR_TEXT = 'Could not open this book. Please download the PDF instead.';
 const DEFAULT_RATIO = '1 / 1.4142'; // A4 until the PDF tells us otherwise
 const KEEP_BEFORE = 3;   // canvases kept above the visible range
 const KEEP_AFTER = 5;    // ...and below it
@@ -21,7 +21,7 @@ const toc = $('toc');
 const gotoForm = $('goto');
 const gotoInput = gotoForm?.querySelector('input[name="p"]');
 
-const km = (n) => String(n).replace(/\d/g, (d) => '០១២៣៤៥៦៧៨៩'[d]);
+const km = (n) => String(n); // page numbers are shown in Arabic digits (English UI)
 const status = (text) => { if (statusEl) statusEl.textContent = text; };
 
 let doc = null;
@@ -245,7 +245,7 @@ async function render(n) {
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `ទំព័រ ${km(n)}`);
+    canvas.setAttribute('aria-label', `Page ${km(n)}`);
     job.task = page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport });
     await job.task.promise;
     if (job.cancelled) throw new Error('cancelled');
@@ -396,7 +396,7 @@ async function open() {
   if (wanted > 1) jump(wanted);
   else setCurrent(1);
 
-  status('កំពុងបើក…');
+  status('Opening…');
   try {
     const pdfjs = await import(`${PDFJS}/build/pdf.min.mjs`);
     pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}/build/pdf.worker.min.mjs`;
@@ -410,7 +410,7 @@ async function open() {
       standardFontDataUrl: `${PDFJS}/standard_fonts/`,
     });
     task.onProgress = ({ loaded, total: size }) => {
-      if (size > 0 && !doc) status(`កំពុងបើក… ${km(Math.min(100, Math.round((loaded / size) * 100)))}%`);
+      if (size > 0 && !doc) status(`Opening… ${km(Math.min(100, Math.round((loaded / size) * 100)))}%`);
     };
     doc = await task.promise;
   } catch (err) {

@@ -1,4 +1,5 @@
-/* merean: one stylesheet, one system. Mobile first (360px), Khmer first.
+/* merean: one stylesheet, one system. Mobile first (360px). English UI; book titles and
+   subject/grade names in Khmer are tagged lang="km" and get Khmer fonts and line-height.
    Warm paper, near-black ink, orange as the one accent, blue only for links and focus.
    Flat colour and 1px lines only. Spacing on a 4/8/12/16/24/32/48/64 scale. */
 
@@ -35,7 +36,9 @@
   --focus: var(--blue);
   --focus-dark: #8fb4ff; /* on the black pager, 8.8:1 */
 
-  --font-body: "Kantumruy Pro", "Noto Sans Khmer", "Khmer UI", "Khmer OS System", "Khmer Sangam MN", system-ui, sans-serif;
+  /* Latin system fonts first; Khmer characters fall through to the Khmer fonts */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Kantumruy Pro", "Noto Sans Khmer", "Khmer UI", "Khmer OS System", "Khmer Sangam MN", sans-serif;
+  --font-km: "Kantumruy Pro", "Noto Sans Khmer", "Khmer UI", "Khmer OS System", "Khmer Sangam MN", system-ui, sans-serif;
   --font-head: "Battambang", var(--font-body);
   --t-small: .875rem;
   --t-body: 1.0625rem;
@@ -66,10 +69,18 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 var(--t-body)/1.7 var(--font-body);
+  font: 400 var(--t-body)/1.6 var(--font-body);
   -webkit-tap-highlight-color: transparent;
 }
-h1, h2, h3 { font-family: var(--font-head); font-weight: 700; line-height: 1.45; margin: 0 0 var(--s2); text-wrap: balance; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 700; line-height: 1.3; margin: 0 0 var(--s2); text-wrap: balance; letter-spacing: -.01em; }
+
+/* Khmer inside the English UI: Khmer fonts, room for stacked vowels */
+[lang="km"] { font-family: var(--font-km); letter-spacing: 0; }
+h1[lang="km"], .book-title[lang="km"], .lesson-title, .result-title { line-height: 1.6; }
+h1[lang="km"] { font-family: var(--font-head); line-height: 1.45; }
+p[lang="km"], li[lang="km"] { line-height: 1.7; }
+.km-sub { font-weight: 400; font-size: .85em; color: var(--ink-2); white-space: nowrap; }
+.grade-km { font: 400 var(--t-small)/1.7 var(--font-km); color: var(--ink-2); }
 h1 { font-size: var(--t-h1); }
 h2 { font-size: var(--t-h2); }
 h3 { font-size: var(--t-card); }

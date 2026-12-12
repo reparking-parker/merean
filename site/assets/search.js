@@ -1,5 +1,5 @@
 // Home page book search. No dependencies.
-// Data: /assets/books.json = [[path, title, gradeKm, subject, kindFlag, title_en?], ...]
+// Data: /assets/books.json = [[path, title, gradeKm, subject, kindFlag, icon, tone, hasCover, gradeEn, subjectEn], ...]
 const form = document.querySelector('form.search');
 const input = document.getElementById('q');
 const list = document.getElementById('results');
@@ -35,9 +35,11 @@ function load() {
             icon: row[5] || 'book',
             tone: row[6] || 'paper',
             hasCover: row[7] === 1,
+            gradeEn: row[8] || row[2],
+            subjectEn: row[9] || '',
             grade: grade ? Number(grade[1]) : 0,
             titleN: norm(row[1]),
-            hay: norm([row[1], row[2], row[3]].join(' ')),
+            hay: norm([row[1], row[2], row[3], row[8], row[9], row[4] === 1 ? 'answers answer key' : 'textbook'].join(' ')),
           };
         });
       })
@@ -124,15 +126,17 @@ function render(query) {
     const li = el('li');
     const a = el('a', 'result');
     a.href = b.path;
-    const meta = [b.gradeKm, b.subject];
-    if (b.answer) meta.push('ចម្លើយ');
+    const meta = [b.gradeEn, b.subjectEn || b.subject];
+    if (b.answer) meta.push('Answers');
     const text = el('span', 'result-text');
-    text.append(el('span', 'result-title', b.title), el('span', 'meta', meta.join(' · ')));
+    const title = el('span', 'result-title', b.title);
+    title.lang = 'km';
+    text.append(title, el('span', 'meta', meta.join(' · ')));
     a.append(cover(b), text);
     li.append(a);
     return li;
   });
-  if (!items.length) items.push(el('li', 'results-empty', 'រកមិនឃើញ។ សាកល្បងពាក្យផ្សេង។'));
+  if (!items.length) items.push(el('li', 'results-empty', 'Nothing found. Try another word.'));
   list.replaceChildren(...items);
   list.hidden = false;
 }
@@ -161,7 +165,7 @@ function update() {
     return;
   }
   load().then(() => render(input.value), () => {
-    list.replaceChildren(el('li', 'results-empty', 'មិនអាចផ្ទុកបញ្ជីសៀវភៅបានទេ។ សូមព្យាយាមម្តងទៀត។'));
+    list.replaceChildren(el('li', 'results-empty', 'Could not load the book list. Please try again.'));
     list.hidden = false;
   });
 }

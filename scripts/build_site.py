@@ -26,13 +26,54 @@ def km_num(value):
 
 GRADES_KM = {f'grade-{i}': f'ថ្នាក់ទី{km_num(i)}' for i in range(1, 13)}
 GRADES_KM['general'] = 'សៀវភៅទូទៅ'
+GRADES_EN = {f'grade-{i}': f'Grade {i}' for i in range(1, 13)}
+GRADES_EN['general'] = 'General books'
+
+# English names shown first, with the Khmer subject name beside them (catalog subjects are Khmer)
+SUBJECT_EN = {
+    'គណិតវិទ្យា': 'Math',
+    'គណិតវិទ្យា វិទ្យាសាស្ត្រសង្គម': 'Math & Social Science',
+    'គណិតវិទ្យាភាគ១': 'Math, Part 1',
+    'គណិតវិទ្យាភាគ២': 'Math, Part 2',
+    'គីមីវិទ្យា': 'Chemistry',
+    'គេហវិទ្យា': 'Home Economics',
+    'ជីវវិទ្យា': 'Biology',
+    'ប្រវត្តិវិទ្យា': 'History',
+    'ផែនដីវិទ្យា': 'Earth Science',
+    'ពលរដ្ឋវិទ្យា': 'Civics',
+    'ភាសាខ្មែរ': 'Khmer',
+    'ភាសារខ្មែរ': 'Khmer',
+    'ភូមិវិទ្យា': 'Geography',
+    'រូបវិទ្យា': 'Physics',
+    'វិទ្យាសាស្ត្រ': 'Science',
+    'សិក្សាសង្គម': 'Social Studies',
+    'សេដ្ឋកិច្ច': 'Economics',
+    'អក្សរសាស្ត្រខ្មែរ': 'Khmer Literature',
+    'អប់រំសុខភាព': 'Health Education',
+    'ការគ្រប់គ្រងនិងការដឹកនាំ': 'Management & Leadership',
+    'ការអភិវឌ្ឍន៍': 'Self-Development',
+    'ជំនួញ និងទុរកិច្ច': 'Business',
+    'បុគ្គលល្បីៗ': 'Famous People',
+    'ប្រវត្តិសាស្ត្រនិងនយោបាយ': 'History & Politics',
+    'ភាពជាអ្នកដឹកនាំ': 'Leadership',
+    'វិធីសាស្ត្ររៀន វិធីសាស្ត្របង្រៀន និងអប់រំ': 'Learning & Teaching',
+    'វីធីសាស្រ្តលក់': 'Sales',
+    'សិល្បះនៃការនិយាយ': 'Public Speaking',
+    'សុខភាព គ្រួសារ ជំនឿនិងសាសនា': 'Health, Family & Faith',
+    'សំណើច ប្រលោមលោក និងស្នេហា': 'Humor, Novels & Romance',
+    'អាស៊ាន': 'ASEAN',
+}
+
+
+def subject_en(subject):
+    return SUBJECT_EN.get((subject or '').strip(), '')
 
 ORDER = ['general'] + [f'grade-{i}' for i in range(1, 13)]
 
 LEVELS = [
-    ('បឋមសិក្សា', range(1, 7)),
-    ('មធ្យមសិក្សាបឋមភូមិ', range(7, 10)),
-    ('មធ្យមសិក្សាទុតិយភូមិ', range(10, 13)),
+    ('Primary school', 'បឋមសិក្សា', range(1, 7)),
+    ('Lower secondary', 'មធ្យមសិក្សាបឋមភូមិ', range(7, 10)),
+    ('Upper secondary', 'មធ្យមសិក្សាទុតិយភូមិ', range(10, 13)),
 ]
 
 PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs'
@@ -139,6 +180,21 @@ def esc(value):
     return html.escape(value or '', quote=True)
 
 
+def km(text, cls='km-sub'):
+    """A Khmer phrase inside English text: tagged so Khmer fonts and spacing apply."""
+    return f'<span class="{cls}" lang="km">{esc(text)}</span>'
+
+
+def subject_html(subject):
+    en = subject_en(subject)
+    return f'{esc(en)} {km(subject)}' if en else km(subject, 'km-only')
+
+
+def grade_html(grade):
+    return f'{esc(GRADES_EN[grade])} {km(GRADES_KM[grade])}'
+
+
+
 def write(path, text):
     full = os.path.join(config.SITE, path)
     os.makedirs(os.path.dirname(full) or config.SITE, exist_ok=True)
@@ -165,7 +221,7 @@ def origin(url):
     return f'{parts.scheme}://{parts.netloc}'
 
 
-NAV = (('/#grades', 'ថ្នាក់', 'grade'), ('/general/', 'សៀវភៅទូទៅ', 'general'), ('/about/', 'អំពី', 'about'))
+NAV = (('/#grades', 'Grades', 'grade'), ('/general/', 'General books', 'general'), ('/about/', 'About', 'about'))
 
 
 def nav_links(current):
@@ -175,7 +231,7 @@ def nav_links(current):
 
 def layout(title, body, description='', page='home', head_extra='', scripts='', current=''):
     return f"""<!doctype html>
-<html lang="km">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -186,26 +242,27 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <link rel="stylesheet" href="{esc(asset_url('style.css'))}">
 {head_extra}</head>
 <body class="page-{page}">
-<a class="skip" href="#main">រំលងទៅខ្លឹមសារ</a>
+<a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
-<a class="brand" href="/">{BRAND_MARK}<span>សៀវភៅសិក្សា</span></a>
-<nav class="site-nav" aria-label="ម៉ឺនុយ">{nav_links(current)}</nav>
+<a class="brand" href="/">{BRAND_MARK}<span>merean</span></a>
+<nav class="site-nav" aria-label="Main">{nav_links(current)}</nav>
 </div></header>
 <main id="main" class="wrap">
 {body}
 </main>
 <footer class="site-foot"><div class="wrap">
-<p>ខ្លឹមសារជាសម្បត្តិរបស់ក្រសួងអប់រំ យុវជន និងកីឡា។ ឥតគិតថ្លៃ គ្មានការផ្សាយពាណិជ្ជកម្ម។</p>
-<nav class="foot-nav" aria-label="បាតទំព័រ">{nav_links('')}</nav>
+<p>The books belong to Cambodia's Ministry of Education, Youth and Sport. merean is free, has no ads and is not the Ministry's official site.</p>
+<nav class="foot-nav" aria-label="Footer">{nav_links('')}</nav>
 </div></footer>
 {scripts}{'' if page == 'book' else f'<script type="module" src="{esc(asset_url("motion.js"))}"></script>{chr(10)}'}</body>
 </html>
 """
 
 
-def crumb(*links, current):
-    parts = ''.join(f'<a href="{esc(href)}">{esc(label)}</a>' for href, label in (('/', 'ទំព័រដើម'),) + links)
-    return f'<nav class="crumb" aria-label="ទីតាំង">{parts}<span aria-current="page">{esc(current)}</span></nav>'
+def crumb(*links, current, current_km=False):
+    parts = ''.join(f'<a href="{esc(href)}">{esc(label)}</a>' for href, label in (('/', 'Home'),) + links)
+    lang = ' lang="km"' if current_km else ''
+    return f'<nav class="crumb" aria-label="Breadcrumb">{parts}<span aria-current="page"{lang}>{esc(current)}</span></nav>'
 
 
 def book_path(book):
@@ -220,12 +277,19 @@ def kind_tags(book, plain=True):
     """Answer key / book tag, plus "new" unless the title already says it.
     plain=False (book tiles) leaves out the plain "book" tag: only what sets a book apart."""
     if book['kind'] == 'answer':
-        tags = '<span class="tag tag-answer">ចម្លើយ</span>'
+        tags = '<span class="tag tag-answer">Answers</span>'
     else:
-        tags = '<span class="tag">សៀវភៅ</span>' if plain else ''
+        tags = '<span class="tag">Book</span>' if plain else ''
     if book['edition'] and 'ថ្មី' not in book['title']:
-        tags += '<span class="tag tag-new">ថ្មី</span>'
+        tags += '<span class="tag tag-new">New</span>'
     return tags
+
+
+def price_label(price):
+    """'១១៥០០ រៀល' -> '11,500 riel'; anything else is passed through."""
+    text = (price or '').translate(str.maketrans('០១២៣៤៥៦៧៨៩', '0123456789')).strip()
+    m = re.fullmatch(r'(\d+)\s*រៀល', text)
+    return f'{int(m.group(1)):,} riel' if m else text
 
 
 def size_label(book):
@@ -236,7 +300,7 @@ def size_label(book):
     if size <= 0:
         return ''
     text = f'{size:.0f}' if size >= 100 else f'{size:.1f}'
-    return f'<small> · {km_num(text)} MB</small>'
+    return f'<small> · {text} MB</small>'
 
 
 def grade_sort_key(book):
@@ -283,35 +347,37 @@ def build():
     for books in by_grade.values():
         books.sort(key=grade_sort_key)
 
-    # ---- search index: [path, title, gradeKm, subject, kindFlag, icon, tone, hasCover] ----
+    # ---- search index: [path, title, gradeKm, subject, kindFlag, icon, tone, hasCover, gradeEn, subjectEn] ----
     indexed = [b for g in ORDER[1:] + ORDER[:1] if g in by_grade for b in by_grade[g]]
     rows = [[book_path(b), b['title'], GRADES_KM[b['grade']], b['subject'], 1 if b['kind'] == 'answer' else 0,
-             *subject_style(b['subject']), 1 if f"{b['grade']}/{b['slug']}" in COVERS else 0]
+             *subject_style(b['subject']), 1 if f"{b['grade']}/{b['slug']}" in COVERS else 0,
+             GRADES_EN[b['grade']], subject_en(b['subject'])]
             for b in indexed]
     data = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
     write('assets/books.json', data)
 
     # ---- home ----
     def grade_label(i):
-        return f'<span class="grade-num"><small>ថ្នាក់ទី</small>{km_num(i)}</span>'
+        return (f'<span class="grade-num"><small>Grade</small>{i}</span>'
+                f'<span class="grade-km" lang="km">{GRADES_KM[f"grade-{i}"]}</span>')
 
     levels = []
-    for name, grades in LEVELS:
+    for name, name_km, grades in LEVELS:
         present = [i for i in grades if f'grade-{i}' in by_grade]
         items = ''.join(
             f'<li><a class="grade" href="/grade-{i}/">{stack(by_grade[f"grade-{i}"])}{grade_label(i)}'
-            f'<span class="grade-meta">{km_num(len(by_grade[f"grade-{i}"]))} ឯកសារ</span></a></li>\n'
+            f'<span class="grade-meta">{len(by_grade[f"grade-{i}"])} books</span></a></li>\n'
             for i in present)
         if items:
-            span = f'ថ្នាក់ទី{km_num(present[0])}–{km_num(present[-1])}'
-            levels.append(f'<div class="level">\n<h3 class="level-title">{name} <span class="meta">{span}</span></h3>\n'
+            span = f'Grades {present[0]}–{present[-1]}'
+            levels.append(f'<div class="level">\n<h3 class="level-title">{name} {km(name_km)} <span class="meta">{span}</span></h3>\n'
                           f'<ul class="grades">\n{items}</ul>\n</div>')
     if 'general' in by_grade:
         levels.append(
             '<div class="level level-general">\n'
             f'<a class="card-link" href="/general/">{stack(by_grade["general"])}'
-            '<span class="card-text"><span class="card-title">សៀវភៅទូទៅ</span>'
-            f'<span class="meta">{km_num(len(by_grade["general"]))} ឯកសារ · ការអភិវឌ្ឍខ្លួន ជំនួញ ការដឹកនាំ …</span></span></a>\n'
+            f'<span class="card-text"><span class="card-title">General books {km("សៀវភៅទូទៅ")}</span>'
+            f'<span class="meta">{len(by_grade["general"])} books · self-development, business, leadership …</span></span></a>\n'
             '</div>')
 
     total_books = len(catalog)
@@ -333,32 +399,32 @@ def build():
     demo_answer = next((b for b in demo_pool if b['kind'] == 'answer'), None)
     demo_rows = ''.join(
         '<span class="mini-book">' + cover(b).replace(' aria-hidden="true"', '') +
-        f'<span><b>{esc(b["title"])}</b>{kind_tags(b)}</span></span>'
+        f'<span><b lang="km">{esc(b["title"])}</b>{kind_tags(b)}</span></span>'
         for b in (demo_book, demo_answer) if b)
     panels = (
         '<span class="mini-grades">' + ''.join(
-            f'<span class="mini-grade{" is-on" if i == 8 else ""}"><small>ថ្នាក់ទី</small>{km_num(i)}</span>'
+            f'<span class="mini-grade{" is-on" if i == 8 else ""}"><small>Grade</small>{i}</span>'
             for i in (7, 8, 9)) + '</span>',
         f'<span class="mini-list">{demo_rows}</span>',
         '<span class="mini-phone"><span class="mini-sheet"><i></i><i></i><i></i><i></i><i></i></span>'
-        f'<span class="mini-pager">ទំព័រ ១ / {km_num(demo_book["pdf_pages"])}</span></span>'
+        f'<span class="mini-pager">Page 1 / {demo_book["pdf_pages"]}</span></span>'
         f'<span class="mini-btn">{icon("download")}PDF</span>',
     )
     steps = (
-        ('ជ្រើសថ្នាក់', 'ចុចលើថ្នាក់របស់អ្នក ពីថ្នាក់ទី១ ដល់ទី១២។'),
-        ('ជ្រើសសៀវភៅ', 'សៀវភៅ និងសៀវភៅកំណែ រៀបតាមមុខវិជ្ជា។'),
-        ('អាន ឬទាញយក', 'អានលើទូរស័ព្ទភ្លាមៗ ឬរក្សាទុកជា PDF។'),
+        ('Pick your grade', 'Tap your grade, from 1 to 12.'),
+        ('Pick a book', 'Textbooks and answer books, sorted by subject.'),
+        ('Read or download', 'Read right away on your phone, or save the PDF.'),
     )
     points = (
-        ('gift', 'ឥតគិតថ្លៃ', 'គ្មានការជាវ គ្មានការចុះឈ្មោះ គ្មានការផ្សាយពាណិជ្ជកម្ម។'),
-        ('phone', 'សន្សំទិន្នន័យ', 'ផ្ទុកតែទំព័រដែលអ្នកកំពុងអាន។'),
-        ('download', 'អានពេលគ្មានអ៊ីនធឺណិត', 'ទាញយក PDF ទុកក្នុងទូរស័ព្ទ ហើយអានបានគ្រប់ពេល។'),
-        ('civic', 'ខ្លឹមសារពីក្រសួងអប់រំ', 'សៀវភៅរបស់ក្រសួងអប់រំ យុវជន និងកីឡា។ គេហទំព័រនេះមិនមែនជាគេហទំព័រផ្លូវការទេ។'),
+        ('gift', 'Free', 'No subscription, no sign-up, no ads.'),
+        ('phone', 'Saves data', 'Only the pages you read are loaded.'),
+        ('download', 'Read offline', 'Download the PDF and read it any time.'),
+        ('civic', 'Ministry books', "The books belong to Cambodia's Ministry of Education, Youth and Sport. This is not the Ministry's official site."),
     )
     how = (
         '<section class="how" aria-labelledby="how-title">\n'
-        f'<h2 id="how-title" class="section-title">អានសៀវភៅក្នុង {km_num(3)} ជំហាន</h2>\n<ol class="steps">\n'
-        + ''.join(f'<li class="step"><h3><span class="step-num">{km_num(n)}</span>{t}</h3><p>{d}</p>'
+        '<h2 id="how-title" class="section-title">Read a book in 3 steps</h2>\n<ol class="steps">\n'
+        + ''.join(f'<li class="step"><h3><span class="step-num">{n}</span>{t}</h3><p>{d}</p>'
                   f'<span class="panel" aria-hidden="true">{panel}</span></li>\n'
                   for n, ((t, d), panel) in enumerate(zip(steps, panels), 1))
         + '</ol>\n<ul class="points">\n'
@@ -366,31 +432,31 @@ def build():
         + '</ul>\n</section>\n')
 
     write('index.html', layout(
-        'សៀវភៅសិក្សា ឥតគិតថ្លៃ · ថ្នាក់ទី១ ដល់ទី១២',
+        'merean · Free school textbooks, grades 1 to 12',
         '<section class="hero">\n'
         '<div class="hero-text">\n'
-        '<h1>សៀវភៅសិក្សា ថ្នាក់ទី១ ដល់ទី១២ ឥតគិតថ្លៃ</h1>\n'
-        '<p class="lede">សៀវភៅ និងសៀវភៅកំណែ រៀបតាមមុខវិជ្ជា។ អានលើទូរស័ព្ទភ្លាមៗ ឬទាញយក PDF។ មិនបាច់ចុះឈ្មោះ។</p>\n'
+        '<h1>Free school textbooks, grades 1 to 12</h1>\n'
+        '<p class="lede">Textbooks and answer books from the Ministry, sorted by grade and subject. Read on your phone or download the PDF. No sign-up.</p>\n'
         '</div>\n'
         + hero_art + '\n'
         f'<form class="search" role="search" action="/" method="get" data-icons="{esc(ICONS)}" hidden>\n'
         f'{icon("search", "ico search-ico")}\n'
-        '<label class="visually-hidden" for="q">ស្វែងរកសៀវភៅ</label>\n'
-        '<input id="q" name="q" type="search" placeholder="ស្វែងរក ឧ. គណិតវិទ្យា ថ្នាក់ទី៩" autocomplete="off" enterkeyhint="search">\n'
+        '<label class="visually-hidden" for="q">Search books</label>\n'
+        '<input id="q" name="q" type="search" placeholder="Search, e.g. math grade 9 or គណិតវិទ្យា" autocomplete="off" enterkeyhint="search">\n'
         '</form>\n'
         '<ol class="results" id="results" hidden aria-live="polite"></ol>\n'
         '<ul class="facts">'
-        f'<li>{icon("book")}<span><b>{km_num(len(school) - school_answers)}</b> សៀវភៅសិក្សា</span></li>'
-        f'<li>{icon("layers")}<span><b>{km_num(school_answers)}</b> សៀវភៅកំណែ</span></li>'
-        f'<li>{icon("star")}<span><b>{km_num(total_books - len(school))}</b> សៀវភៅទូទៅ</span></li>'
+        f'<li>{icon("book")}<span><b>{len(school) - school_answers}</b> textbooks</span></li>'
+        f'<li>{icon("layers")}<span><b>{school_answers}</b> answer books</span></li>'
+        f'<li>{icon("star")}<span><b>{total_books - len(school)}</b> general books</span></li>'
         '</ul>\n'
         '</section>\n\n'
         '<section class="levels" id="grades" aria-labelledby="grades-title">\n'
-        '<h2 id="grades-title" class="section-title">សៀវភៅតាមថ្នាក់</h2>\n'
+        '<h2 id="grades-title" class="section-title">Books by grade</h2>\n'
         '<div class="levels-grid">\n' + '\n'.join(levels) + '\n</div>\n'
         '</section>\n\n'
         + how,
-        'សៀវភៅសិក្សា និងសៀវភៅកំណែ ថ្នាក់ទី១ ដល់ថ្នាក់ទី១២ និងសៀវភៅទូទៅ។ អានលើទូរស័ព្ទ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។',
+        'Free Cambodian school textbooks and answer books for grades 1 to 12, plus general books. Read on your phone or download the PDF.',
         page='home',
         scripts=f'<script type="module" src="{esc(asset_url("search.js"))}"></script>\n'))
 
@@ -404,35 +470,35 @@ def build():
         blocks = []
         for n, (subject, items) in enumerate(groups.items(), 1):
             icon_key, _ = subject_style(subject)
-            chips.append(f'<a class="chip" href="#s{n}">{icon(icon_key)}{esc(subject)}</a>')
+            chips.append(f'<a class="chip" href="#s{n}">{icon(icon_key)}{subject_html(subject)}</a>')
             links = ''.join(
                 f'<li><a class="book" href="{book_path(b)}">{cover(b)}'
-                f'<span class="book-title">{esc(b["title"])}</span>'
-                f'<span class="book-meta">{kind_tags(b, plain=False)}{km_num(b["pdf_pages"])} ទំព័រ'
-                + (f' · {esc(b["price"])}' if b['price'] else '')
+                f'<span class="book-title" lang="km">{esc(b["title"])}</span>'
+                f'<span class="book-meta">{kind_tags(b, plain=False)}{b["pdf_pages"]} pages'
+                + (f' · {esc(price_label(b["price"]))}' if b['price'] else '')
                 + '</span></a></li>\n'
                 for b in items)
             blocks.append(
                 f'<section class="subject" id="s{n}" aria-labelledby="s{n}-t">\n'
-                f'<h2 id="s{n}-t" class="subject-title">{icon(icon_key)}{esc(subject)}</h2>\n'
+                f'<h2 id="s{n}-t" class="subject-title">{icon(icon_key)}<span>{subject_html(subject)}</span></h2>\n'
                 f'<ul class="shelf">\n{links}</ul>\n</section>')
 
         if grade == 'general':
-            description = f'សៀវភៅទូទៅ {km_num(len(books))} ក្បាល អានលើទូរស័ព្ទ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។'
+            description = f'{len(books)} free general books in Khmer. Read on your phone or download the PDF.'
         else:
-            description = f'សៀវភៅសិក្សា និងសៀវភៅកំណែ {GRADES_KM[grade]} អានលើទូរស័ព្ទ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។'
+            description = f'Free {GRADES_EN[grade]} textbooks and answer books from Cambodia. Read on your phone or download the PDF.'
 
         write(f'{grade}/index.html', layout(
-            f'{GRADES_KM[grade]} · សៀវភៅ',
-            crumb(current=GRADES_KM[grade]) + '\n'
+            f'{GRADES_EN[grade]} books · merean',
+            crumb(current=GRADES_EN[grade]) + '\n'
             '<header class="page-head">\n'
             '<div>\n'
-            f'<h1>{esc(GRADES_KM[grade])}</h1>\n'
-            f'<p class="meta">{km_num(len(books))} ឯកសារ · {km_num(len(groups))} មុខវិជ្ជា</p>\n'
+            f'<h1>{grade_html(grade)}</h1>\n'
+            f'<p class="meta">{len(books)} books · {len(groups)} subjects</p>\n'
             '</div>\n'
             + stack(books) + '\n'
             '</header>\n'
-            f'<nav class="chips subjects" aria-label="មុខវិជ្ជា">{"".join(chips)}</nav>\n'
+            f'<nav class="chips subjects" aria-label="Subjects">{"".join(chips)}</nav>\n'
             + '\n'.join(blocks),
             description,
             page='grade', current='general' if grade == 'general' else 'grade'))
@@ -445,96 +511,95 @@ def build():
     viewer_script = f'<script type="module" src="{esc(asset_url("viewer.js"))}"></script>\n'
 
     for book in catalog:
-        grade_km = GRADES_KM[book['grade']]
+        grade_en = GRADES_EN[book['grade']]
         url = esc(pdf_url(book))
         pages = book['pdf_pages']
 
         mates = [b for b in by_grade[book['grade']] if b['subject'] == book['subject'] and b['slug'] != book['slug']]
         related = ''
         if mates:
-            related = ('\n<nav class="chips related" aria-label="សៀវភៅពាក់ព័ន្ធ">'
-                       + ''.join(f'<a class="chip" href="{book_path(m)}">{cover(m)}{esc(m["title"])}</a>' for m in mates)
+            related = ('\n<nav class="chips related" aria-label="Related books">'
+                       + ''.join(f'<a class="chip" href="{book_path(m)}">{cover(m)}<span lang="km">{esc(m["title"])}</span></a>' for m in mates)
                        + '</nav>')
 
         toc = ''
         if book['toc']:
             lessons = ''.join(
                 f'<li><a href="?p={item["page"]}" data-page="{item["page"]}">'
-                f'<span class="lesson-title">{esc(item["title"])}</span>'
-                f'<span class="lesson-page">{km_num(item["page"])}</span></a></li>\n'
+                f'<span class="lesson-title" lang="km">{esc(item["title"])}</span>'
+                f'<span class="lesson-page">{item["page"]}</span></a></li>\n'
                 for item in book['toc'])
             toc = ('<details class="toc" id="toc">\n'
-                   f'<summary>មាតិកា <span class="meta">({km_num(len(book["toc"]))} មេរៀន)</span></summary>\n'
+                   f'<summary>Contents <span class="meta">({len(book["toc"])} lessons)</span></summary>\n'
                    f'<ol class="lessons">\n{lessons}</ol>\n'
                    '</details>\n\n')
 
-        meta = f'{kind_tags(book)} {esc(grade_km)} · {esc(book["subject"])} · {km_num(pages)} ទំព័រ'
+        meta = f'{kind_tags(book)} {esc(grade_en)} · {subject_html(book["subject"])} · {pages} pages'
         if book['price']:
-            meta += f' · {esc(book["price"])}'
+            meta += f' · {esc(price_label(book["price"]))}'
 
         write(book_path(book).lstrip('/') + 'index.html', layout(
-            f'{book["title"]} · {grade_km}',
-            crumb((f'/{book["grade"]}/', grade_km), current=book['title']) + '\n'
+            f'{book["title"]} · {grade_en} · merean',
+            crumb((f'/{book["grade"]}/', grade_en), current=book['title'], current_km=True) + '\n'
             '<header class="book-head">\n'
             + cover(book).replace(' loading="lazy"', '') + '\n'
             '<div class="book-head-text">\n'
-            f'<h1>{esc(book["title"])}</h1>\n'
+            f'<h1 lang="km">{esc(book["title"])}</h1>\n'
             f'<p class="meta">{meta}</p>\n'
             '<p class="actions">\n'
-            f'<a class="btn btn-primary" href="{url}" download>{icon("download")}ទាញយក PDF{size_label(book)}</a>\n'
+            f'<a class="btn btn-primary" href="{url}" download>{icon("download")}Download PDF{size_label(book)}</a>\n'
             '</p>\n</div>'
             + related +
             '\n</header>\n\n'
             '<div class="reader">\n'
             + toc +
             '<form class="goto" id="goto" action="" method="get">\n'
-            '<label for="goto-p">ទៅទំព័រ</label>\n'
+            '<label for="goto-p">Go to page</label>\n'
             f'<input id="goto-p" name="p" type="number" inputmode="numeric" min="1" max="{pages}" required>\n'
-            '<button type="submit" class="btn btn-ghost">ទៅ</button>\n'
+            '<button type="submit" class="btn btn-ghost">Go</button>\n'
             '</form>\n\n'
-            '<p id="status" class="status" role="status">កំពុងបើក…</p>\n'
+            '<p id="status" class="status" role="status">Opening…</p>\n'
             f'<div id="viewer" class="viewer" data-file="{url}" data-pages="{pages}"></div>\n'
-            f'<noscript><p class="status">ត្រូវការ JavaScript ដើម្បីអាន។ <a href="{url}">ទាញយក PDF</a></p></noscript>\n\n'
+            f'<noscript><p class="status">Reading here needs JavaScript. <a href="{url}">Download the PDF</a></p></noscript>\n\n'
             '<div class="pager" id="pager">\n'
-            '<button type="button" id="prev" class="btn" aria-label="ទំព័រមុន">មុន</button>\n'
-            f'<span class="pager-count">ទំព័រ <b id="page">១</b> / <b id="count">{km_num(pages)}</b></span>\n'
-            '<button type="button" id="next" class="btn" aria-label="ទំព័របន្ទាប់">បន្ទាប់</button>\n'
+            '<button type="button" id="prev" class="btn" aria-label="Previous page">Prev</button>\n'
+            f'<span class="pager-count">Page <b id="page">1</b> / <b id="count">{pages}</b></span>\n'
+            '<button type="button" id="next" class="btn" aria-label="Next page">Next</button>\n'
             '</div>\n'
             '</div>',
-            f'{book["title"]} {grade_km} អានលើទូរស័ព្ទ ឬទាញយក PDF ដោយឥតគិតថ្លៃ។',
+            f'{book["title"]} ({grade_en}, {subject_en(book["subject"]) or book["subject"]}). Read free on your phone or download the PDF.',
             page='book', head_extra=book_head, scripts=viewer_script,
             current='general' if book['grade'] == 'general' else 'grade'))
 
     # ---- about ----
     write('about/index.html', layout(
-        'អំពី · សៀវភៅសិក្សា',
-        crumb(current='អំពី') + '\n'
-        '<header class="page-head">\n<div>\n<h1>អំពី</h1>\n'
-        '<p class="lede">គេហទំព័រនេះប្រមូលសៀវភៅសិក្សា និងសៀវភៅកំណែ ពីថ្នាក់ទី១ ដល់ថ្នាក់ទី១២ ទុកនៅកន្លែងតែមួយ សម្រាប់សិស្ស។</p>\n'
+        'About · merean',
+        crumb(current='About') + '\n'
+        '<header class="page-head">\n<div>\n<h1>About merean</h1>\n'
+        '<p class="lede">merean puts Cambodian school textbooks and answer books for grades 1 to 12 in one place, free, for students.</p>\n'
         '</div>\n'
         + '<span class="stack" aria-hidden="true">'
         + ''.join(cover(b) for b in hero_books[1:4]).replace(' aria-hidden="true"', '') + '</span>\n'
         '</header>\n'
         '<section class="prose">\n'
-        f'<h2>{icon("civic")}ប្រភព</h2>\n'
-        '<p>ខ្លឹមសារទាំងអស់ជាសម្បត្តិរបស់ក្រសួងអប់រំ យុវជន និងកីឡា។ យើងគ្រាន់តែរក្សាទុក និងចែកចាយបន្ត ដោយឥតគិតថ្លៃ ដើម្បីងាយស្រួលដល់សិស្ស។</p>\n'
-        f'<h2>{icon("gift")}មិនមែនផ្លូវការ</h2>\n'
-        '<p>គេហទំព័រនេះមិនពាក់ព័ន្ធនឹងក្រសួង ឬកម្មវិធី Merean ឡើយ។ គ្មានការជាវ គ្មានការចុះឈ្មោះ គ្មានការផ្សាយពាណិជ្ជកម្ម។</p>\n'
-        f'<h2>{icon("flag")}ម្ចាស់សិទ្ធិ</h2>\n'
-        '<p>បើអ្នកជាម្ចាស់សិទ្ធិ ហើយចង់ឱ្យយើងដកចេញ ឬកែអ្វីមួយ សូម <a href="https://github.com/reparking-parker/merean/issues">បើក issue</a>។ យើងនឹងដោះស្រាយជាបន្ទាន់។</p>\n'
-        '<p class="meta" lang="en">Content belongs to the Cambodian Ministry of Education, Youth and Sport. Unofficial mirror, no ads, no paywall. Rights holders can open an issue and it is handled.</p>\n'
+        f'<h2>{icon("civic")}Where the books come from</h2>\n'
+        "<p>All the books belong to Cambodia's Ministry of Education, Youth and Sport. We only keep a copy and share it for free, to make it easier for students.</p>\n"
+        f'<h2>{icon("gift")}Not official</h2>\n'
+        '<p>This site is not connected to the Ministry or to the Merean app. No subscription, no sign-up, no ads.</p>\n'
+        f'<h2>{icon("flag")}Rights holders</h2>\n'
+        '<p>If you own the rights and want something removed or fixed, please <a href="https://github.com/reparking-parker/merean/issues">open an issue</a>. We will deal with it quickly.</p>\n'
         '</section>',
-        'អំពីគេហទំព័រសៀវភៅសិក្សា ឥតគិតថ្លៃ។',
+        'About merean, a free library of Cambodian school textbooks.',
         page='about', current='about'))
 
     # ---- 404 ----
     write('404.html', layout(
-        'រកមិនឃើញ',
+        'Page not found · merean',
         f'<span class="cover cover-orange" aria-hidden="true">{icon("search", hidden=False)}</span>\n'
-        '<header class="page-head">\n<div>\n<h1>រកមិនឃើញទំព័រ</h1>\n'
-        '<p class="meta">ទំព័រនេះមិនមាន ឬត្រូវបានផ្លាស់ទី។</p>\n</div>\n</header>\n'
-        '<p class="actions"><a class="btn btn-primary" href="/">ត្រឡប់ទៅទំព័រដើម</a> '
-        '<a class="btn btn-ghost" href="/#grades">ជ្រើសរើសថ្នាក់</a></p>',
+        '<header class="page-head">\n<div>\n<h1>Page not found</h1>\n'
+        "<p class=\"meta\">This page doesn't exist or has moved.</p>\n</div>\n</header>\n"
+        '<p class="actions"><a class="btn btn-primary" href="/">Back to home</a> '
+        '<a class="btn btn-ghost" href="/#grades">Pick a grade</a></p>',
         page='404'))
 
     urls = ['/'] + [f'/{g}/' for g in by_grade] + [book_path(b) for b in catalog] + ['/about/']

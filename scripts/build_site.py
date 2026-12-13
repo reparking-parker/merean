@@ -195,7 +195,18 @@ def grade_html(grade):
 
 
 
+def page_url(path):
+    """site/<dir>/index.html -> https://host/<dir>/ ; None for files that are not pages."""
+    if not path.endswith('index.html'):
+        return None
+    return config.SITE_URL + '/' + path[:-len('index.html')]
+
+
 def write(path, text):
+    url = page_url(path)
+    if url and '</head>' in text:
+        text = text.replace('</head>', f'<link rel="canonical" href="{esc(url)}">\n'
+                                       f'<meta property="og:url" content="{esc(url)}">\n</head>', 1)
     full = os.path.join(config.SITE, path)
     os.makedirs(os.path.dirname(full) or config.SITE, exist_ok=True)
     open(full, 'w', encoding='utf8').write(text)
@@ -238,7 +249,7 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <meta name="theme-color" content="{BLACK}">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
-<meta property="og:site_name" content="merean">
+<meta property="og:site_name" content="sievphov">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:type" content="website">
@@ -248,14 +259,14 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <body class="page-{page}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
-<a class="brand" href="/">{BRAND_MARK}<span>merean</span></a>
+<a class="brand" href="/">{BRAND_MARK}<span>sievphov</span></a>
 <nav class="site-nav" aria-label="Main">{nav_links(current)}</nav>
 </div></header>
 <main id="main" class="wrap">
 {body}
 </main>
 <footer class="site-foot"><div class="wrap">
-<p>The books belong to Cambodia's Ministry of Education, Youth and Sport. merean is free, has no ads and is not the Ministry's official site.</p>
+<p>The books belong to Cambodia's Ministry of Education, Youth and Sport. sievphov is free, has no ads and is not the Ministry's official site.</p>
 <nav class="foot-nav" aria-label="Footer">{nav_links('')}</nav>
 </div></footer>
 {scripts}{'' if page == 'book' else f'<script type="module" src="{esc(asset_url("motion.js"))}"></script>{chr(10)}'}</body>
@@ -475,7 +486,7 @@ def build():
         + '</ul>\n</section>\n')
 
     write('index.html', layout(
-        'merean · Khmer textbooks, grades 1 to 12',
+        'sievphov · Khmer textbooks, grades 1 to 12',
         '<section class="hero">\n'
         '<div class="hero-text">\n'
         '<h1>Free school textbooks, grades 1 to 12</h1>\n'
@@ -533,7 +544,7 @@ def build():
             description = f'Khmer textbooks and answer books for {GRADES_EN[grade]}.'
 
         write(f'{grade}/index.html', layout(
-            f'{GRADES_EN[grade]} books · merean',
+            f'{GRADES_EN[grade]} books · sievphov',
             crumb(current=GRADES_EN[grade]) + '\n'
             '<header class="page-head">\n'
             '<div>\n'
@@ -584,7 +595,7 @@ def build():
             meta += f' · {esc(price_label(book["price"]))}'
 
         write(book_path(book).lstrip('/') + 'index.html', layout(
-            f'{book["title"]} · {grade_en} · merean',
+            f'{book["title"]} · {grade_en} · sievphov',
             crumb((f'/{book["grade"]}/', grade_en), current=book['title'], current_km=True) + '\n'
             '<header class="book-head">\n'
             + cover(book).replace(' loading="lazy"', '') + '\n'
@@ -620,10 +631,10 @@ def build():
 
     # ---- about ----
     write('about/index.html', layout(
-        'About · merean',
+        'About · sievphov',
         crumb(current='About') + '\n'
-        '<header class="page-head">\n<div>\n<h1>About merean</h1>\n'
-        '<p class="lede">merean puts Cambodian school textbooks and answer books for grades 1 to 12 in one place, free, for students.</p>\n'
+        '<header class="page-head">\n<div>\n<h1>About sievphov</h1>\n'
+        '<p class="lede">sievphov (សៀវភៅ, “book”) puts Cambodian school textbooks and answer books for grades 1 to 12 in one place, free, for students.</p>\n'
         '</div>\n'
         + '<span class="stack" aria-hidden="true">'
         + ''.join(cover(b) for b in hero_books[1:4]).replace(' aria-hidden="true"', '') + '</span>\n'
@@ -634,14 +645,14 @@ def build():
         f'<h2>{icon("gift")}Not official</h2>\n'
         '<p>This site is not connected to the Ministry or to the Merean app. No subscription, no sign-up, no ads.</p>\n'
         f'<h2>{icon("flag")}Rights holders</h2>\n'
-        '<p>If you own the rights and want something removed or fixed, please <a href="https://github.com/reparking-parker/merean/issues">open an issue</a>. We will deal with it quickly.</p>\n'
+        '<p>If you own the rights and want something removed or fixed, please <a href="https://github.com/reparking-parker/sievphov/issues">open an issue</a>. We will deal with it quickly.</p>\n'
         '</section>',
-        'About merean, a free library of Cambodian school textbooks.',
+        'About sievphov, a free library of Cambodian school textbooks.',
         page='about', current='about'))
 
     # ---- 404 ----
     write('404.html', layout(
-        'Page not found · merean',
+        'Page not found · sievphov',
         f'<span class="cover cover-orange" aria-hidden="true">{icon("search", hidden=False)}</span>\n'
         '<header class="page-head">\n<div>\n<h1>Page not found</h1>\n'
         "<p class=\"meta\">This page doesn't exist or has moved.</p>\n</div>\n</header>\n"
@@ -656,7 +667,7 @@ def build():
           + '\n'.join(f'<url><loc>{config.SITE_URL}{u}</loc></url>' for u in urls)
           + '\n</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {config.SITE_URL}/sitemap.xml\n')
-    write('CNAME', 'merean.reparked.dev\n')
+    write('CNAME', urlsplit(config.SITE_URL).netloc + '\n')
     write('favicon.svg', FAVICON)
     write('.nojekyll', '')
 

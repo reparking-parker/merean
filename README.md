@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://merean.reparked.dev"><img src="docs/banner.webp" alt="merean: free school textbooks for Cambodian students, grades 1 to 12" width="100%"></a>
+  <a href="https://sievphov.reparked.dev"><img src="docs/banner.webp" alt="sievphov: free school textbooks for Cambodian students, grades 1 to 12" width="100%"></a>
 </p>
 
 <p align="center">
@@ -8,19 +8,19 @@
 </p>
 
 <p align="center">
-  <a href="https://merean.reparked.dev"><img alt="Open the site" src="https://img.shields.io/badge/open-merean.reparked.dev-e8772e?style=flat-square&labelColor=161513"></a>
+  <a href="https://sievphov.reparked.dev"><img alt="Open the site" src="https://img.shields.io/badge/open-sievphov.reparked.dev-e8772e?style=flat-square&labelColor=161513"></a>
   <img alt="394 books" src="https://img.shields.io/badge/books-394-e8772e?style=flat-square&labelColor=161513">
   <img alt="No framework" src="https://img.shields.io/badge/framework-none-e8772e?style=flat-square&labelColor=161513">
   <a href="LICENSE"><img alt="MIT licence for the code" src="https://img.shields.io/badge/code-MIT-e8772e?style=flat-square&labelColor=161513"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.webp" alt="The merean home page in a browser, and the Grade 9 page and the book reader on phones" width="100%">
+  <img src="docs/screenshot.webp" alt="The sievphov home page in a browser, and the Grade 9 page and the book reader on phones" width="100%">
 </p>
 
 ## What it is
 
-**merean** is a free library of the textbooks Cambodian students use at school,
+**sievphov** (សៀវភៅ, "book") is a free library of the textbooks Cambodian students use at school,
 from grade 1 to grade 12, with the answer books next to them and a shelf of
 general books. You find your grade, tap a book, and read it in the browser or
 save the PDF.
@@ -34,8 +34,12 @@ pages, no sign-up, no ads, no analytics, nothing to install.
 | **107** answer books | linked from the textbook they go with |
 | **191** general books | self-development, business, leadership and more |
 
-The books belong to Cambodia's Ministry of Education, Youth and Sport. merean is
+The books belong to Cambodia's Ministry of Education, Youth and Sport. sievphov is
 an unofficial mirror and is not connected to the Ministry.
+
+The site used to be called merean and lived at merean.reparked.dev. Old links
+still work and send you to the same page here. It is not connected to the
+Merean app.
 
 ## Features
 
@@ -64,7 +68,7 @@ flowchart LR
     C -->|make_covers.py| E[site/assets/covers]
     B -->|build_site.py| F[site/]
     E --> F
-    F -->|GitHub Pages| G[merean.reparked.dev]
+    F -->|GitHub Pages| G[sievphov.reparked.dev]
     D -->|reader and downloads| G
 ```
 
@@ -82,8 +86,8 @@ flowchart LR
 You need Python 3. The site builds from the catalog alone, without the PDFs.
 
 ```bash
-git clone https://github.com/reparking-parker/merean
-cd merean
+git clone https://github.com/reparking-parker/sievphov
+cd sievphov
 python scripts/build_site.py      # regenerate site/ from data/catalog.json
 python scripts/serve.py           # http://127.0.0.1:8771/
 ```
@@ -91,8 +95,8 @@ python scripts/serve.py           # http://127.0.0.1:8771/
 The reader loads page images from R2, so books open without the PDFs.
 `serve.py` also serves local PDFs under `/books/` with byte ranges and local
 page images under `/pages/`, if you have them: `~/Desktop/merean-books` and
-`~/Desktop/merean-pages`, or the folders set in `MEREAN_BOOKS` and
-`MEREAN_PAGES`.
+`~/Desktop/merean-pages`, or the folders set in `SIEVPHOV_BOOKS` and
+`SIEVPHOV_PAGES` (the older `MEREAN_` names still work).
 
 ## Rebuilding the library
 
@@ -119,12 +123,13 @@ site/      the generated site, published by GitHub Pages
 scripts/   catalog, download, merge, verify, lesson pages, covers, page images, upload, build
 data/      catalog.json plus the page-count, lesson-page and cover manifests
 docs/      images for this README
+redirect/  the page that sends old merean.reparked.dev links here
 ```
 
 ## Rights holders
 
 If you hold the rights to a book here and want it removed or corrected, please
-[open an issue](https://github.com/reparking-parker/merean/issues). It will be
+[open an issue](https://github.com/reparking-parker/sievphov/issues). It will be
 dealt with quickly.
 
 ## License

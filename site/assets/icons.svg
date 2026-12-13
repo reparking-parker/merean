@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-<!-- merean icon sprite: 24px grid, strokes in currentColor. Use: <svg><use href="/assets/icons.svg#math"/></svg> -->
+<!-- sievphov icon sprite: 24px grid, strokes in currentColor. Use: <svg><use href="/assets/icons.svg#math"/></svg> -->
 <symbol id="math" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v6M4 7h6M14 7h6M15 15l4 4M19 15l-4 4M4 16h6M4 19.5h6"/></symbol>
 <symbol id="khmer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor" stroke="none" font-family="Battambang, 'Noto Sans Khmer', 'Khmer UI', 'Khmer OS System', sans-serif">ក</text></symbol>
 <symbol id="atom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/></symbol>

@@ -1,4 +1,4 @@
-// merean: quiet reveal-on-scroll for blocks below the fold (not loaded on book pages).
+// sievphov: quiet reveal-on-scroll for blocks below the fold (not loaded on book pages).
 // Only opacity and transform change, so nothing shifts. Blocks already on screen when the
 // page opens are left alone, and nothing happens under prefers-reduced-motion.
 const ITEMS = [

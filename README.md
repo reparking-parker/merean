@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.webp" alt="The merean home page on a laptop and the Grade 9 page on a phone" width="100%">
+  <img src="docs/screenshot.webp" alt="The merean home page in a browser, and the Grade 9 page and the book reader on phones" width="100%">
 </p>
 
 ## What it is

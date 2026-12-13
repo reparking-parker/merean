@@ -37,9 +37,7 @@ pages, no sign-up, no ads, no analytics, nothing to install.
 The books belong to Cambodia's Ministry of Education, Youth and Sport. sievphov is
 an unofficial mirror and is not connected to the Ministry.
 
-The site used to be called merean and lived at merean.reparked.dev. Old links
-still work and send you to the same page here. It is not connected to the
-Merean app.
+The site used to be called merean. It is not connected to the Merean app.
 
 ## Features
 
@@ -123,7 +121,6 @@ site/      the generated site, published by GitHub Pages
 scripts/   catalog, download, merge, verify, lesson pages, covers, page images, upload, build
 data/      catalog.json plus the page-count, lesson-page and cover manifests
 docs/      images for this README
-redirect/  the page that sends old merean.reparked.dev links here
 ```
 
 ## Rights holders

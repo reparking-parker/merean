@@ -17,6 +17,7 @@ def text(value):
     value = re.sub(r'<br\s*/?>', ' ', value)
     value = re.sub(r'<[^>]+>', '', value)
     value = html.unescape(value).replace('\u200b', '')
+    value = value.replace('ភាសារខ្មែរ', 'ភាសាខ្មែរ')  # source site misspells Khmer
     return re.sub(r'\s+', ' ', value).strip()
 
 

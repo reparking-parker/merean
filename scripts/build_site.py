@@ -268,6 +268,7 @@ def layout(title, body, description='', page='home', head_extra='', scripts='', 
 <footer class="site-foot"><div class="wrap">
 <p>The books belong to Cambodia's Ministry of Education, Youth and Sport. sievphov is free, has no ads and is not the Ministry's official site.</p>
 <nav class="foot-nav" aria-label="Footer">{nav_links('')}</nav>
+<p>Made by <a href="https://reparked.dev/">reparked</a></p>
 </div></footer>
 {scripts}{'' if page == 'book' else f'<script type="module" src="{esc(asset_url("motion.js"))}"></script>{chr(10)}'}</body>
 </html>

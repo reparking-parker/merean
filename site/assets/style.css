@@ -597,3 +597,27 @@ img.cover { object-fit: cover; background: var(--paper-deep); outline: 1px solid
   .strip-row > div { animation: none !important; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Paper-grain preview: one 64px static tile, confined to catalog chrome.
+   It paints the surface, not the text, controls, covers, or scanned pages. */
+@media (forced-colors: none) {
+  :is(.page-home, .page-grade) {
+    --paper-grain: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAkGBH07N2Id2Dx8I0ZAAAABHRSTlMAGhANllEu0AAABEtJREFUeAEBQAS/+wBgFCiAAMPgADEQGBMTOFNwAEBdCwg2BPgKIIJA2AiIFzAAVKyJQQlwwMmRESBChVg1OADpSlBiAOTBUQp6xEIGAIHDADhokEF8YUEBzIAACAgQYQEAAtCQBMAGAmMAQN1EErMEYAAITtAgDgkBWAgpKhEEBZKtACJBIBGFAQISBMiEIBIhsDIAEAigAMYNMU04wghEBSGgMAACKAggzAMyKBLgIUNAEGkMAI04ywUDIEQoDwskMkDYTfoAqEvDNovqmVAslIQWhoBEAAAfCIBLCxUAQABFQXoQ8kMDAABTyCBYACJRCIAOMcwlRNgAghfALUlEhCy1ZIcVIgFAEAAAAEKNCBJJThE9BhCCoiMIADAA8D0QowQTC8ozGAAJgBkAQpgxECPRHySQPQTKAAUUIAAhAA0MEETBGUJrgqAhaUALABCiE4IrHcIiMEOUkAE4gwwAgeDEQEDeIaCQIIIgUiRAAAAYYXwjBcgggIh6AACwpSxwAK6CgVP2cNBNgdIkDshcqCAAQlGOyhWFsgpUFoVE4AwkhAARgLgARgEipJAkMgiAA5HRAA2GD4oAgAgRCQSZAGEYFUYAorngSMJgBhFHks38EDagSAAOK0bWBzs6NDgBIizR0AgQAAT2NZAAA4ZACGABR7DATAYAGAlAjpMJBchIcAtVIkBF6AAEoRqMFERMgpdS0QDCO5DTAACxHoAAOwQsAbAsRuSEIQgAAtiUNJEB+xHZkAAiNJTKqAAGEwwGkMkCBgLwxIxCAZAEABACEFYoIdgkJiwDQDMAAAIAw+BAXgCgLgBkNqAbEwKMDABMCIhxDAAQCiAgI4NJAEMSADzBAjCxoFJABDgxKgCA5cAAh5TAoGehMghir4eM1CDSCAAIEICgYMEc/AC6tzLCIED9AE0AQFCMBCkmEBAyBpEoBAgAAEQM9AMVg1sCIAAyQoFIiACAC4pwAr8BNIciiSDmU4hIAC9tgEOBOQbsF57gkBuucEMAkPUYESDAUBUQjOAAg5Bg0wBoyQzPEK4gCNAc6o+Rw4nxAAQCAfTogO1RBwBIGKAC9ZgABHpQJhAgAFEiyEgAIwxRhADAAgWDgIgzTEOIABEIXMCHABQ3IOQAIAJwMwMIiCO1BTAA0cKBWAIIQJxAUsYCODBBEACQ8BA1RUQIU1DFhBmxNYJPAIoggt6nIJDCfAjAIJa6H0gAWIwC4OEiJCSEIkkSSDuQcgAlBA5G/QwkABOMoCg8kwLgAIZUyfAIooICQ6jACRBBKCQAAMC4sMZglMiEMgwBiIIKOAADyCjBKBTI0CwhYAAMwBxAAE0EAV6gwAEPKKaSS0FkoAkAgAgA0mUigAD0MAjQKALMoABeQII2MqEShFMBVngMggF1AOAAMSCg05GBQOGSOECAYCEAEgs5YKgc1EH80pKoJBxQkQARQ/wgAOABRGQdgG8DAwABwipPSfo4NEMAAAAASUVORK5CYII=");
+  }
+  :is(.page-home, .page-grade) :is(.tag-new, .btn-primary, .mini-grade.is-on),
+  .page-home .tile:hover .tile-go {
+    background-image: var(--paper-grain);
+  }
+  .page-home .tile,
+  .page-grade .book {
+    background-image: var(--paper-grain);
+  }
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .page-home .hero-text h1 {
+      background-image: var(--paper-grain), linear-gradient(var(--ink), var(--ink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}

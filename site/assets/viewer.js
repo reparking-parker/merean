@@ -1,3 +1,5 @@
+import './ink-grain.js';
+
 // Book reader: pre-rendered page images, loaded only near the viewport.
 // DOM contract: #viewer[data-pages][data-base][data-sizes], #status, #page, #count,
 // #prev, #next, .lessons a[data-page], form#goto, details#toc, ?p=N deep links.
